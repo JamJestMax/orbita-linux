@@ -1,0 +1,104 @@
+@font-face { font-family: Jost; src: url(czcionki/Jost.ttf) format("truetype"); font-weight: 100 900; font-display: swap }
+:root { --noc: #121639; --noc2: #1f2654; --glab: #0b0f2b; --papier: #f4efe0; --cichy: #b3badf; --slonce: #ffd75e; --koral: #ea4452; --morski: #3fbfae; color-scheme: dark }
+* { box-sizing: border-box; margin: 0 }
+html[data-j="pl"] [lang="en"], html[data-j="en"] [lang="pl"] { display: none !important }
+body { font: 400 18px/1.5 Jost, "Century Gothic", sans-serif; color: var(--papier); background: var(--glab) center / cover fixed; min-height: 100vh }
+body[data-tapeta="orbita"] { background-image: url(tapety/orbita.svg) }
+body[data-tapeta="zachod"] { background-image: url(tapety/zachod.svg) }
+body[data-tapeta="szmaragd"] { background-image: url(tapety/szmaragd.svg) }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer }
+:focus-visible { outline: 3px solid var(--slonce); outline-offset: 2px }
+.i { width: 24px; height: 24px; flex: none }
+
+#pasek { position: fixed; inset: 0 0 auto; z-index: 900; height: 44px; padding: 0 8px; display: flex; align-items: center; gap: 10px; background: var(--noc); font-size: 16px }
+#programy { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 9px; color: var(--slonce); font-weight: 600 }
+#programy:hover { background: #ffffff26 }
+#programy[aria-expanded="true"] { background: var(--slonce); color: var(--noc) }
+#nazwa { margin: 0 auto; font-weight: 600 }
+.jezyk button { height: 32px; padding: 0 10px; border-radius: 8px; color: var(--cichy) }
+.jezyk button:hover { color: var(--papier) }
+.jezyk button[aria-pressed="true"] { background: #ffffff24; color: var(--papier); font-weight: 600 }
+#zegar { padding: 0 8px; font-variant-numeric: tabular-nums; white-space: nowrap }
+
+.okno { background: var(--noc); border-radius: 14px; border: 2px solid #3a4384; overflow: hidden }
+.tytul { height: 42px; padding-left: 16px; display: flex; align-items: center; font-size: 16px; font-weight: 600; background: var(--noc); color: var(--papier) }
+.tytul .sterowanie { margin-left: auto; display: flex; height: 100% }
+.sterowanie button { width: 44px; display: grid; place-items: center }
+.sterowanie button:hover { background: #ffffff26 }
+.sterowanie button:last-child:hover { background: var(--koral) }
+.sterowanie svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
+.papier .tresc { background: var(--papier); color: #1a1f45; padding: 30px 34px 28px }
+.papier p + p, .papier div + p { margin-top: 14px }
+h1 { font-size: 62px; line-height: .98; font-weight: 700; letter-spacing: -.025em; margin-bottom: 22px; text-wrap: balance }
+.akcje { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding-top: 10px }
+.akcje a { color: #1a1f45; font-weight: 600; text-underline-offset: 4px; text-decoration-thickness: 2px }
+.akcje .glowny { background: var(--koral); color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 10px }
+.akcje .glowny:hover { background: #cf3040 }
+.drobne { font-size: 16px; color: #555b85 }
+dl { display: grid; grid-template-columns: 104px 1fr; gap: 14px 18px }
+dt { font-weight: 700 }
+dl + dl + .drobne { margin-top: 20px; padding-top: 16px; border-top: 2px solid #1a1f4526 }
+pre { margin: 18px 0; padding: 16px 18px; background: var(--glab); color: var(--papier); border-radius: 10px; font: 14.5px/1.65 "JetBrains Mono", ui-monospace, Consolas, monospace; overflow-x: auto }
+.uwaga { font-weight: 600; color: #a81f2e }
+
+.zdjecia .tresc { background: var(--glab) }
+.zdjecia img { display: block; width: 100%; height: auto }
+figcaption { padding: 12px 16px 4px; font-size: 16px }
+#klisza { display: flex; gap: 8px; padding: 10px 16px 16px }
+#klisza button { flex: 1; min-width: 0; padding: 0; border-radius: 7px; overflow: hidden; border: 3px solid transparent; opacity: .65 }
+#klisza button:hover { opacity: 1 }
+#klisza button[aria-current="true"] { border-color: var(--slonce); opacity: 1 }
+
+#terminal .tresc { background: #0d112d; padding: 14px 16px; height: 380px; overflow: auto; font: 14px/1.45 "JetBrains Mono", ui-monospace, Consolas, monospace }
+#wyjscie { white-space: pre-wrap; overflow-wrap: anywhere }
+#wyjscie .logo { display: grid; grid-template-columns: max-content 1fr; gap: 24px; margin: 8px 0; white-space: pre }
+#wyjscie b { color: var(--slonce); font-weight: 600 } #wyjscie i { color: var(--morski); font-style: normal }
+#wiersz { display: flex; gap: 9px } #wiersz label { white-space: nowrap }
+#polecenie { flex: 1; min-width: 0; font: inherit; color: inherit; background: none; border: 0; padding: 0; outline: 0; caret-color: var(--slonce) }
+
+#menu { position: fixed; z-index: 950; min-width: 250px; padding: 8px; background: var(--noc); border: 1px solid #ffffff3d; border-radius: 14px; font-size: 16px; transform-origin: var(--ox, 0) var(--oy, 0) }
+#menu strong { display: block; padding: 5px 12px 6px; color: var(--slonce) }
+#menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border-radius: 9px; text-align: left }
+#menu button:hover, #menu button:focus-visible { background: #ffffff2b; outline: 0 }
+#menu .zle:hover { background: var(--koral) }
+
+/* telefon i brak skryptu: okna leza jedno pod drugim */
+#ikony, #dok { display: none }
+#okna { max-width: 760px; margin: 0 auto; padding: 72px 14px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px }
+@media (max-width: 899px) {
+  .mysz, .tytul .sterowanie { display: none } #terminal .tresc { height: auto } #nazwa { display: none } #pasek .jezyk { margin-left: auto }
+  h1 { font-size: clamp(42px, 13vw, 62px) } .papier .tresc { padding: 24px 22px }
+  dl { grid-template-columns: 1fr; gap: 2px } dd { margin-bottom: 14px }
+  #wyjscie .logo { grid-template-columns: 1fr; font-size: 12px }
+}
+@media (max-width: 480px) { #zegar { display: none } }
+
+/* pulpit */
+@media (min-width: 900px) {
+  .js { height: 100vh; overflow: hidden }
+  .js #niebo { position: fixed; inset: 0; overflow: hidden }
+  #niebo s { position: absolute; border-radius: 50%; background: #fff6d8; opacity: .15; animation: migot 4s infinite ease-in-out }
+  .js #okna { position: static; display: block; max-width: none; padding: 0 }
+  .js .okno { position: fixed; left: var(--x); top: var(--y); width: var(--w); max-width: calc(100vw - 24px); box-shadow: 0 14px 34px #04061a80 }
+  .js .okno[hidden] { display: none }
+  .js .okno.czynne { border-color: var(--slonce) }
+  .js .okno.wchodzi { animation: wejscie .42s cubic-bezier(.3, 1.45, .5, 1) }
+  .js .okno.pelne { left: 0; top: 44px; width: 100vw; max-width: none; height: calc(100vh - 44px); border-radius: 0; overflow: auto }
+  .js .okno .tresc { max-height: calc(100vh - 160px); overflow: auto }
+  .js .okno.pelne .tresc { max-height: none; height: calc(100% - 42px) }
+  .js .tytul { cursor: grab; user-select: none; touch-action: none } .js .tytul:active { cursor: grabbing }
+  .js #ikony { position: fixed; left: 14px; top: 58px; display: grid; gap: 6px; width: 104px }
+  #ikony button, #ikony a { padding: 8px 4px; border-radius: 12px; display: grid; justify-items: center; gap: 5px; font-size: 15px; line-height: 1.2; text-align: center; color: var(--papier); text-decoration: none; text-shadow: 0 1px 3px #000c }
+  #ikony :is(button, a):hover { background: #ffffff26 } #ikony svg { width: 50px; height: 50px }
+  .js #dok { position: fixed; bottom: 8px; left: 50%; translate: -50%; z-index: 900; display: flex; gap: 6px; padding: 8px 10px; background: var(--noc); border: 1px solid #ffffff2e; border-radius: 18px }
+  #dok > * { position: relative; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center }
+  #dok svg { width: 34px; height: 34px; transition: scale .15s cubic-bezier(.3, 1.6, .5, 1) } #dok > *:hover svg { scale: 1.18 }
+  #dok .czynny { background: #ffffff33 }
+  #dok .otwarty::after { content: ""; position: absolute; bottom: 1px; width: 6px; height: 4px; border-radius: 2px; background: var(--slonce); transition: width .14s } #dok .czynny::after { width: 20px }
+  #menu:not([hidden]) { animation: menu .19s cubic-bezier(.3, 1.4, .5, 1) }
+}
+@media (min-width: 900px) and (max-height: 760px) { h1 { font-size: 50px } .papier .tresc { padding: 22px 28px } body { font-size: 17px } }
+@keyframes migot { 50% { opacity: 1 } }
+@keyframes wejscie { from { scale: .72; opacity: 0 } }
+@keyframes menu { from { scale: .88; opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important } }

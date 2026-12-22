@@ -4,6 +4,8 @@
 
 System na bazie Arch Linuksa z własnym pulpitem: Hyprland zajmuje się oknami, a Quickshell rysuje górny pasek, menu programów i pasek zadań. Wszystko da się zrobić myszą, a skróty są dla chętnych. Cały system działa po polsku i po angielsku.
 
+**[Strona i interaktywny pokaz](https://jamjestmax.github.io/orbita-linux/)**
+
 ![Pulpit](obrazki/pulpit.png)
 
 > To wczesna wersja. Sprawdzana była w maszynie wirtualnej, nie na wielu prawdziwych komputerach.

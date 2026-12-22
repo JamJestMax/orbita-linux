@@ -4,6 +4,8 @@
 
 An Arch Linux based system with its own desktop: Hyprland manages the windows, Quickshell draws the top bar, app menu and taskbar. Everything works with the mouse; shortcuts are optional. The whole system speaks English and Polish.
 
+**[Website and interactive tour](https://jamjestmax.github.io/orbita-linux/)**
+
 ![Desktop](obrazki/desktop-en.png)
 
 > This is an early version. It has been tested in a virtual machine, not on a range of real computers.

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-j="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbita Linux</title>
+<meta name="description" content="An Arch-based Linux with its own desktop, in English and Polish. Linux na bazie Archa z własnym pulpitem, po polsku i po angielsku.">
+<meta property="og:title" content="Orbita Linux">
+<meta property="og:description" content="An Arch-based Linux with its own desktop.">
+<meta property="og:image" content="https://jamjestmax.github.io/orbita-linux/zrzuty/pulpit.webp">
+<link rel="icon" href="ikona.svg">
+<link rel="stylesheet" href="styl.css">
+</head>
+<body data-tapeta="orbita">
+<div id="niebo" aria-hidden="true"></div>
+
+<header id="pasek">
+  <button id="programy" aria-haspopup="true" aria-expanded="false"><svg class="i"><use href="#planeta"/></svg><span lang="pl">Programy</span><span lang="en">Apps</span></button>
+  <b id="nazwa">Orbita Linux</b>
+  <div class="jezyk" role="group" aria-label="Język / Language"><button data-jezyk="pl">Polski</button><button data-jezyk="en">English</button></div>
+  <time id="zegar"></time>
+</header>
+
+<nav id="ikony" aria-label="Pulpit / Desktop"></nav>
+
+<main id="okna">
+  <section class="okno papier" id="orbita" data-ikona="planeta">
+    <h2 class="tytul"><span lang="pl">Orbita</span><span lang="en">Orbita</span></h2>
+    <div class="tresc">
+      <h1><span lang="pl">Linux z&nbsp;własnym pulpitem</span><span lang="en">A Linux with its own desktop</span></h1>
+      <div lang="pl">
+        <p>Orbita stoi na Arch Linuksie. Pasek, menu programów, pasek zadań i&nbsp;instalator są napisane od zera, a&nbsp;wszystko obsłużysz myszą.</p>
+        <p class="mysz">Ta strona zachowuje się jak jej pulpit. Przesuń okno, otwórz terminal, kliknij tło prawym przyciskiem.</p>
+      </div>
+      <div lang="en">
+        <p>Orbita runs on Arch Linux. The top bar, app menu, taskbar and installer are written from scratch, and everything works with a mouse.</p>
+        <p class="mysz">This page behaves like its desktop. Move a window, open the terminal, right-click the background.</p>
+      </div>
+      <p class="akcje"><a class="glowny" href="https://github.com/JamJestMax/orbita-linux"><span lang="pl">Kod na GitHubie</span><span lang="en">Code on GitHub</span></a><a href="#uruchom" data-otworz="uruchom"><span lang="pl">Jak ją uruchomić</span><span lang="en">How to run it</span></a></p>
+      <p class="drobne"><span lang="pl">Wczesna wersja. Sprawdzona w&nbsp;maszynie wirtualnej, jeszcze nie na wielu prawdziwych komputerach.</span><span lang="en">Early version. Tested in a virtual machine, not yet on many real computers.</span></p>
+    </div>
+  </section>
+
+  <section class="okno zdjecia" id="zrzuty" data-ikona="obraz-i">
+    <h2 class="tytul"><span lang="pl">Zrzuty ekranu</span><span lang="en">Screenshots</span></h2>
+    <div class="tresc">
+      <figure><a id="duzy" href="zrzuty/pulpit.webp"><img id="obraz" src="zrzuty/pulpit.webp" width="1600" height="900" alt=""></a><figcaption id="podpis"></figcaption></figure>
+      <div id="klisza"></div>
+    </div>
+  </section>
+
+  <section class="okno papier" id="prywatnosc" data-ikona="klodka">
+    <h2 class="tytul"><span lang="pl">Prywatność</span><span lang="en">Privacy</span></h2>
+    <div class="tresc">
+      <dl lang="pl">
+        <dt>Zapora</dt><dd>Włączona od pierwszego startu. Nikt z&nbsp;sieci nie otworzy połączenia do Twojego komputera.</dd>
+        <dt>Wi-Fi</dt><dd>Każda sieć widzi inny, losowy adres karty. Nazwa komputera nie jest rozgłaszana.</dd>
+        <dt>DNS</dt><dd>Zapytania o&nbsp;adresy stron są szyfrowane, gdy serwer sieci to umie.</dd>
+        <dt>Dysk</dt><dd>Możesz go zaszyfrować w&nbsp;instalatorze. Bez hasła nikt nie odczyta danych, my też nie.</dd>
+        <dt>Telemetria</dt><dd>Orbita nie zbiera danych i&nbsp;nie ma kont.</dd>
+      </dl>
+      <dl lang="en">
+        <dt>Firewall</dt><dd>On from the first start. Nobody on the network can open a connection to your computer.</dd>
+        <dt>Wi-Fi</dt><dd>Each network sees a different, random hardware address. The computer name is not announced.</dd>
+        <dt>DNS</dt><dd>Address lookups are encrypted when the network's server supports it.</dd>
+        <dt>Disk</dt><dd>You can encrypt it in the installer. Without the password nobody can read the data, and that includes us.</dd>
+        <dt>Telemetry</dt><dd>Orbita collects nothing and has no accounts.</dd>
+      </dl>
+      <p class="drobne"><span lang="pl">To nie jest anonimowość: dostawca internetu i&nbsp;strony nadal widzą Twój adres IP.</span><span lang="en">This is not anonymity: your provider and the sites you visit still see your IP address.</span></p>
+    </div>
+  </section>
+
+  <section class="okno papier" id="uruchom" data-ikona="rakieta">
+    <h2 class="tytul"><span lang="pl">Uruchom Orbitę</span><span lang="en">Run Orbita</span></h2>
+    <div class="tresc">
+      <p><span lang="pl">Gotowego obrazu do pobrania jeszcze nie ma. Zbudujesz go sam na Arch Linuksie, potrzeba około 25&nbsp;GB miejsca.</span><span lang="en">There is no ready-made image to download yet. You can build one on Arch Linux with about 25&nbsp;GB of free space.</span></p>
+      <pre tabindex="0"><code>sudo pacman -S archiso git qemu-desktop edk2-ovmf
+git clone https://github.com/JamJestMax/orbita-linux
+cd orbita-linux
+./zloz.sh
+sudo mkarchiso -v -w praca -o gotowe iso
+./uruchom-w-oknie.sh</code></pre>
+      <p><span lang="pl">Ostatnie polecenie otwiera Orbitę w&nbsp;oknie i&nbsp;nie rusza Twoich dysków.</span><span lang="en">The last command opens Orbita in a window and leaves your disks alone.</span></p>
+      <p class="uwaga"><span lang="pl">Instalator na prawdziwym komputerze kasuje cały wybrany dysk. Najpierw zrób kopię danych.</span><span lang="en">On a real computer the installer erases the whole selected disk. Back up your data first.</span></p>
+    </div>
+  </section>
+
+  <section class="okno" id="terminal" data-ikona="terminal">
+    <h2 class="tytul"><span lang="pl">Terminal</span><span lang="en">Terminal</span></h2>
+    <div class="tresc"><div id="wyjscie" role="log"></div><form id="wiersz"><label for="polecenie">[orbita@orbita ~]$</label><input id="polecenie" autocomplete="off" autocapitalize="off" spellcheck="false"></form></div>
+  </section>
+</main>
+
+<nav id="dok" aria-label="Pasek zadań / Taskbar"></nav>
+<div id="menu" role="menu" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="planeta" viewBox="0 0 48 48"><circle cx="24" cy="24" r="12" fill="#3fbfae"/><path d="M15 16a12 12 0 0 1 15-3c-6 0-11 2-15 3z" fill="#ffe3b0"/><path d="M13.500 29C6 34 2.500 38 4 40s13-3 24-11S46 11 44.500 8.500 39 9 33 12.500" fill="none" stroke="#ffd75e" stroke-width="3.500" stroke-linecap="round"/></symbol>
+  <symbol id="obraz-i" viewBox="0 0 48 48"><rect x="5" y="9" width="38" height="30" rx="4" fill="#f4efe0"/><rect x="8" y="12" width="32" height="24" rx="2" fill="#24306e"/><circle cx="31" cy="19" r="4" fill="#ffd75e"/><path d="M8 34c6-9 10-9 15-3 4-5 9-5 17 1v2a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z" fill="#3fbfae"/></symbol>
+  <symbol id="klodka" viewBox="0 0 48 48"><path d="M15 22v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#f4efe0" stroke-width="4.500"/><rect x="9" y="21" width="30" height="21" rx="5" fill="#ffd75e"/><path d="M24 29v6" stroke="#121639" stroke-width="4.500" stroke-linecap="round"/></symbol>
+  <symbol id="rakieta" viewBox="0 0 64 64"><path d="M32 4c10 9 13 22 10 38H22C19 26 22 13 32 4z" fill="#f4efe0"/><path d="M32 4c5 4.500 8 10 9.500 15h-19C24 14 27 8.500 32 4z" fill="#ea4452"/><circle cx="32" cy="27" r="5.500" fill="#3fbfae" stroke="#121639" stroke-width="2.500"/><path d="M22 33l-9 13 9-2zM42 33l9 13-9-2z" fill="#ea4452"/><path d="M27 45h10l-5 15z" fill="#ffd75e"/></symbol>
+  <symbol id="terminal-i" viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="5" fill="#0b0f2b" stroke="#5963a8" stroke-width="2"/><path d="M12 18l7 6-7 6M23 31h12" fill="none" stroke="#ffd75e" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="kod" viewBox="0 0 48 48"><path d="M15 14v20M15 27c0-7 18-3 18-11" fill="none" stroke="#f4efe0" stroke-width="4"/><circle cx="15" cy="11" r="5" fill="#ea4452"/><circle cx="15" cy="37" r="5" fill="#ffd75e"/><circle cx="33" cy="13" r="5" fill="#3fbfae"/></symbol>
+</defs></svg>
+<script src="pulpit.js"></script>
+</body>
+</html>
