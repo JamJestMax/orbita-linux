@@ -45,6 +45,7 @@ hl.animation({ leaf = "workspaces",  enabled = true, speed = 4,   bezier = "miek
 
 -- Okna plywaja jak w Windowsie. "Obok siebie" wlacza sie w panelu ustawien.
 local plywaja = hl.window_rule({ name = "orbita-plywaja", match = { class = ".*" }, float = true, center = true })
+hl.window_rule({ name = "orbita-ustawienia", match = { class = "^orbita-ustawienia$" }, size = "820 540", center = true })
 hl.window_rule({ name = "orbita-instalator", match = { class = "^orbita-instalator$" }, size = "860 600", center = true })
 -- Te programy otwieraja sie same za male
 hl.window_rule({ name = "orbita-duze", match = { class = "^(firefox|org.kde.(dolphin|kate|okular|gwenview|haruna|elisa|ark))$" }, size = "monitor_w*0.72 monitor_h*0.76", center = true })

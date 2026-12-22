@@ -70,6 +70,10 @@ Jeśli szyfrujesz dysk, zapamiętaj hasło. Bez niego nikt nie odzyska danych.
 
 Zgłoszenia i poprawki mile widziane po polsku i po angielsku.
 
+## NVIDIA RTX
+
+Obraz ma otwarte moduły jądra NVIDIA, biblioteki 32-bitowe, dekodowanie wideo, OpenCL i `prime-run` dla laptopów z dwiema kartami. Obejmuje to karty RTX oraz GTX 16 i nowsze. Jeszcze nie sprawdzone na prawdziwej karcie NVIDIA.
+
 ## Licencja
 
 GPL-3.0-or-later. Przepis w `iso/` powstał na podstawie profilu `releng` z projektu [archiso](https://gitlab.archlinux.org/archlinux/archiso).

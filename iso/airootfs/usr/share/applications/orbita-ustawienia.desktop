@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Orbita Settings
+Name[pl]=Ustawienia Orbity
+Comment=Wallpaper, windows, animations and language
+Comment[pl]=Tapeta, okna, animacje i język
+Keywords=settings;wallpaper;language;tapeta;język;
+Exec=qs -p /usr/share/orbita/ustawienia.qml
+Icon=orbita-ustawienia
+Categories=Settings;

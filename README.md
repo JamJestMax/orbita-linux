@@ -72,6 +72,10 @@ File names and code comments are in Polish. This is what they mean:
 
 Issues and pull requests are welcome in English or Polish.
 
+## NVIDIA RTX
+
+The image includes the open NVIDIA kernel modules, 32-bit libraries, video decoding, OpenCL and `prime-run` for laptops with two graphics cards. This covers RTX and GTX 16 cards or newer. Not yet tested on real NVIDIA hardware.
+
 ## License
 
 GPL-3.0-or-later. The recipe in `iso/` is based on the `releng` profile from [archiso](https://gitlab.archlinux.org/archlinux/archiso).

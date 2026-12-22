@@ -13,4 +13,11 @@ for d in "$XDG_DESKTOP_DIR" "$XDG_DOWNLOAD_DIR" "$XDG_TEMPLATES_DIR" "$XDG_PUBLI
 done
 [ -z "$pelne" ] && [ $# -gt 0 ] && rmdir "$@" && xdg-user-dirs-update --force
 # pulpit wstaje od nowa, zeby nazwy programow tez byly w nowym jezyku
-d=${ORBITA_PULPIT:-/usr/share/orbita}; sleep 0.4; qs -p "$d" kill; sleep 0.3; exec setsid -f qs -p "$d" >/dev/null 2>&1
+d=${ORBITA_PULPIT:-/usr/share/orbita}
+# blokada: druga szybka zmiana czeka, az pulpit po pierwszej juz stoi, wiec nigdy nie ma dwoch naraz
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/orbita-jezyk.lock"; flock 9
+# w kolejce mogla sie pojawic nowsza zmiana, wtedy ta juz nic nie robi
+[ "$(cat "$HOME/.config/orbita-jezyk")" = "$1" ] || exit 0
+sleep 0.4; while qs -p "$d" kill >/dev/null 2>&1; do sleep 0.2; done
+setsid -f qs -p "$d" >/dev/null 2>&1 9>&-
+i=0; while [ $i -lt 25 ] && ! qs -p "$d" ipc show >/dev/null 2>&1; do sleep 0.2; i=$((i+1)); done

@@ -81,6 +81,13 @@ if [ "$Z" = 1 ]; then
   sed -i '/^HOOKS=/s/block filesystems/block sd-encrypt filesystems/' $E/mkinitcpio.conf; grep -q '^HOOKS=.*sd-encrypt' $E/mkinitcpio.conf
   sed -i "s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"rd.luks.name=$(cryptsetup luksUUID ${P}4)=orbita-dysk\"|" $E/default/grub; grep -q '^GRUB_CMDLINE_LINUX="rd.luks' $E/default/grub
 fi
+# karta NVIDIA: sterownik laduje sie od razu przy starcie, a sen i hibernacja zachowuja obraz
+if grep -qsix 0x10de /sys/bus/pci/devices/*/vendor && [ -e /sys/module/nvidia_drm ]; then
+  echo 'MODULES+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)' > $E/mkinitcpio.conf.d/nvidia.conf
+  for u in nvidia-suspend nvidia-resume nvidia-hibernate; do arch-chroot /mnt systemctl enable $u.service >/dev/null 2>&1 || true; done
+fi
+# 32-bitowe biblioteki (Steam, Wine) dostaja aktualizacje
+sed -i '/^#\[multilib\]$/,/^#Include/s/^#//' $E/pacman.conf
 arch-chroot /mnt mkinitcpio -P > /tmp/orbita-mkinitcpio.log 2>&1 || [ -s /mnt/boot/initramfs-linux.img ]
 [ -s /mnt/boot/initramfs-linux.img ] || blad "Nie udało się zbudować plików startowych."
 p 94 "Instaluję program rozruchowy"

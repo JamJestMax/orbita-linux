@@ -11,6 +11,10 @@ const en = {
   "Klawisz Windows": "Windows key", "Otwiera menu programów": "Opens the app menu", "Przechodzi do następnego okna": "Switches to the next window", "Zamyka okno": "Closes the window", "Powiększa albo chowa okno": "Maximizes or minimizes the window",
   "Windows + mysz": "Windows + mouse", "Przesuwa okno, chwytając gdziekolwiek": "Moves a window, grab it anywhere", "Blokuje ekran": "Locks the screen", "Otwiera pliki / terminal": "Opens files / terminal", "Zmienia pulpit": "Switches workspace", "Zapisuje zrzut w Obrazach": "Saves a screenshot in Pictures",
   "kopiowanie na pulpit": "copying to the desktop", "kosz": "trash", "Pulpit": "Desktop",
+  // panel i ustawienia / panel and settings
+  "Połączono kablem": "Connected by cable", "Wybierz sieć": "Choose a network", "Wi-Fi wyłączone": "Wi-Fi is off", "Łączę": "Connecting", "Rozłącz": "Disconnect", "Zapisana": "Saved", "Bez hasła": "No password", "Połącz": "Connect",
+  "Wyłączony": "Off", "Nic nie jest połączone": "Nothing connected", "Dodaj urządzenie": "Add a device", "Ustawienia": "Settings", "Ustawienia Orbity": "Orbita Settings", "Okna i ruch": "Windows and motion", "Język": "Language", "O komputerze": "About this computer",
+  "Pasek i menu zmienią się od razu, otwarte programy po ponownym uruchomieniu.": "The bar and menus change right away, open programs after a restart.", "Jądro": "Kernel", "Procesor": "Processor", "Grafika": "Graphics", "Pamięć": "Memory",
   // instalator / installer
   "Instalacja Orbity": "Orbita installer", "Gdzie zainstalować Orbitę?": "Where should Orbita go?", "Orbita zajmie cały wybrany dysk. Wszystko, co na nim jest, zostanie skasowane.": "Orbita will take up the whole selected disk. Everything on it will be erased.",
   "Dysk": "Disk", "Za mały, potrzeba co najmniej 20 GB": "Too small, at least 20 GB is needed", "Są na nim dane: ": "Contains data: ", " partycji": " partitions", "Pusty dysk": "Empty disk", "Nie widzę żadnego wolnego dysku. Podłącz go i kliknij Odśwież.": "No available disk found. Connect one and click Refresh.",

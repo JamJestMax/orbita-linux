@@ -9,6 +9,8 @@ import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.Notifications
+import Quickshell.Networking
+import Quickshell.Bluetooth
 import Qt.labs.folderlistmodel
 import "jezyki.js" as Jezyki
 
@@ -27,12 +29,24 @@ ShellRoot {
   readonly property var okno: Hyprland.activeToplevel && Hyprland.activeToplevel.activated ? Hyprland.activeToplevel : null
   readonly property var glosnik: Pipewire.defaultAudioSink
   readonly property var bateria: UPower.displayDevice
+  readonly property var mikrofon: Pipewire.defaultAudioSource
+  // siec i bluetooth
+  readonly property var karty: Networking.devices.values
+  readonly property var wifi: karty.find(d => d.type === DeviceType.Wifi && d.mode !== WifiDeviceMode.AccessPoint) ?? null
+  readonly property var kabel: karty.find(d => d.type === DeviceType.Wired && d.connected) ?? null
+  readonly property var siecWifi: wifi?.networks.values.find(n => n.connected) ?? null
+  readonly property bool jestSiec: !!kabel || !!siecWifi
+  readonly property var bt: Bluetooth.defaultAdapter
   readonly property var ikony: ({
     klodka: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     menu: '<circle cx="12" cy="12" r="5" fill="C" stroke="none"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-25 12 12)"/>',
     mini: '<path d="M6 17h12"/>', maks: '<rect x="6" y="6" width="12" height="12" rx="2"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>',
     glos: '<path d="M4 10v4h4l5 4V6L8 10z" fill="C"/><path d="M16 9q3 3 0 6M18.500 6.500q5 5.500 0 11"/>', cisza: '<path d="M4 10v4h4l5 4V6L8 10z" fill="C"/><path d="M17 9l5 6M22 9l-5 6"/>',
     siec: '<path d="M3 10q9-8 18 0M6.500 13.500q5.500-5 11 0"/><circle cx="12" cy="17.500" r="1.600" fill="C"/>', bat: '<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21.500 11v3"/>',
+    mik: '<rect x="9" y="3" width="6" height="11" rx="3" fill="C"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/>', mikcisza: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M4 3l16 18"/>',
+    slonko: '<circle cx="12" cy="12" r="4" fill="C"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',
+    bt: '<path d="M7 7.500l10 9-5 4.500V3l5 4.500-10 9"/>', kabel: '<rect x="8" y="3" width="8" height="7" rx="1.500"/><path d="M12 10v5M5 21v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/>',
+    suwaki: '<path d="M4 8h16M4 16h16"/><circle cx="15" cy="8" r="2.800" fill="C"/><circle cx="9" cy="16" r="2.800" fill="C"/>', ptak: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
     moc: '<path d="M12 4v8M7 7a7 7 0 1 0 10 0"/>', restart: '<path d="M19 12a7 7 0 1 1-2-5M18 3v5h-5"/>', wyjdz: '<path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9"/>', klodka: '<rect x="6" y="11" width="12" height="8" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>',
     obok: '<rect x="4" y="5" width="7" height="14" rx="1.500"/><rect x="13" y="5" width="7" height="6" rx="1.500"/><rect x="13" y="13" width="7" height="6" rx="1.500"/>', pyt: '<path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2"/><circle cx="12" cy="17.500" r=".6" fill="C"/>' })
   function ic(n, c) { return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ikony[n]}</svg>`.replace(/"C"/g, `"${c || '#f4efe0'}"`)) }
@@ -66,6 +80,13 @@ ShellRoot {
   // jezyk: wybrany w Orbicie, a jak nie, to jezyk systemu
   readonly property string jezyk: ust.jezyk || ((Quickshell.env("LANG") ?? "pl").startsWith("pl") ? "pl" : "en")
   function tl(s) { return jezyk === "en" ? Jezyki.en[s] ?? s : s }
+  function ustaw(k, w) {
+    if (k === "tapeta" && ["orbita", "zachod", "szmaragd"].includes(w)) ust.tapeta = w
+    else if (k === "obok") { ust.obok = w === "true"; Quickshell.execDetached(["hyprctl", "eval", `orbita_obok(${ust.obok})`]) }
+    else if (k === "animacje") { ust.animacje = w === "true"; Quickshell.execDetached(["hyprctl", "eval", `hl.config({ animations = { enabled = ${ust.animacje} } })`]) }
+    else if (k === "jezyk" && ["pl", "en"].includes(w)) ustawJezyk(w)
+  }
+  function ustawienia() { panel = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath("ustawienia.qml")]) }
   function ustawJezyk(j) {
     if (j === jezyk) return
     ust.jezyk = j
@@ -78,7 +99,7 @@ ShellRoot {
   onPanelChanged: if (panel) menu = false
   onOknoChanged: if (okno) pomoc = false
 
-  PwObjectTracker { objects: [o.glosnik] }
+  PwObjectTracker { objects: [o.glosnik, o.mikrofon] }
   FileView {
     path: Quickshell.env("HOME") + "/.config/orbita.json"; blockLoading: true; printErrors: false
     onAdapterUpdated: writeAdapter()
@@ -91,13 +112,10 @@ ShellRoot {
     function panel(): void { o.panel = !o.panel }
     function pomoc(): void { o.pomoc = !o.pomoc }
     function schowaj(): void { o.schowaj(o.okno) }
+    function ustawienia(): void { o.ustawienia() }
+    function ustaw(k: string, w: string): void { o.ustaw(k, w) }
   }
   SystemClock { id: zegar; precision: SystemClock.Minutes }
-  Process {
-    id: siec; property string nazwa: ""
-    command: ["sh", "-c", "nmcli -t -f TYPE,NAME connection show --active 2>/dev/null | grep -E '^(802-3|802-11)' | head -1"]
-    stdout: StdioCollector { onStreamFinished: siec.nazwa = text.trim() }
-  }
   Process { id: gdzie; running: true; command: ["xdg-user-dir", "DESKTOP"]; stdout: StdioCollector { onStreamFinished: pliki.folder = "file://" + text.trim() } }
   FolderListModel { id: pliki; showDirsFirst: true; sortField: FolderListModel.Name }
   function ikonaPliku(n, dir, url) {
@@ -106,7 +124,6 @@ ShellRoot {
     if (r === "desktop") { const e = DesktopEntries.applications.values.find(e => e.id === n.slice(0, -8)); return ikona(e?.icon) }
     return ikona({ pdf: "application-pdf", zip: "application-zip", "7z": "application-zip", rar: "application-zip", mp3: "audio-x-generic", flac: "audio-x-generic", ogg: "audio-x-generic", mp4: "video-x-generic", mkv: "video-x-generic", webm: "video-x-generic", html: "text-html", sh: "text-x-script" }[r] ?? "text-x-generic")
   }
-  Timer { interval: 5000; running: true; repeat: true; triggeredOnStart: true; onTriggered: siec.running = true }
 
   component Tekst: Text { color: o.jasny; font.family: "Inter, Noto Sans"; font.pixelSize: 14; elide: Text.ElideRight }
   component Znak: Image { property string n; property color c: o.jasny; source: o.ic(n, "" + c); sourceSize: Qt.size(48, 48); width: 20; height: 20 }
@@ -150,7 +167,7 @@ ShellRoot {
           function otworz(mx, my, p, n) { plik = p; nazwa = n; x = Math.min(mx, parent.width - width - 8); y = Math.min(my, parent.height - height - 8); visible = true }
           Column { id: mk; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
             Repeater { model: mp.plik ? [[o.tl("Otwórz"), () => o.otworz(mp.plik, mp.nazwa)], [o.tl("Przenieś do kosza"), () => Quickshell.execDetached(["orbita-otworz", o.tl("kosz"), "kioclient", "move", mp.plik, "trash:/"])]]
-                : [[o.tl("Nowy folder"), () => Quickshell.execDetached(["sh", "-c", o.nowyFolder])], [o.tl("Otwórz w Dolphinie"), () => o.otworz(pliki.folder, o.tl("Pulpit"))], [o.tl("Zmień tapetę"), () => o.panel = true]]
+                : [[o.tl("Nowy folder"), () => Quickshell.execDetached(["sh", "-c", o.nowyFolder])], [o.tl("Otwórz w Dolphinie"), () => o.otworz(pliki.folder, o.tl("Pulpit"))], [o.tl("Zmień tapetę"), () => o.ustawienia()]]
               Rectangle { id: pz; required property var modelData; width: mk.width; height: 38; radius: 8; color: zm.containsMouse ? "#33ffffff" : "transparent"
                 Tekst { x: 12; anchors.verticalCenter: parent.verticalCenter; text: pz.modelData[0] }
                 MouseArea { id: zm; anchors.fill: parent; hoverEnabled: true; onClicked: { mp.visible = false; pz.modelData[1]() } } } } } } }
@@ -172,7 +189,7 @@ ShellRoot {
               Guzik { n: "maks"; onKlik: o.hy('hl.dsp.window.fullscreen({ mode = "maximized" })') }
               Guzik { n: "x"; najazd: o.koral; onKlik: o.hy("hl.dsp.window.close()") } } }
           Item { Layout.fillWidth: true }
-          Guzik { n: "siec"; znak: siec.nazwa ? o.jasny : "#6d76ab"; onKlik: o.panel = !o.panel }
+          Guzik { n: o.kabel && !o.siecWifi ? "kabel" : "siec"; znak: o.jestSiec ? o.jasny : "#6d76ab"; onKlik: o.panel = !o.panel }
           Guzik { n: o.glosnik?.audio?.muted ? "cisza" : "glos"; napis: o.glosnik?.audio ? Math.round(o.glosnik.audio.volume * 100) + "%" : ""; onKlik: o.panel = !o.panel }
           Guzik { visible: o.bateria?.isLaptopBattery ?? false; n: "bat"; napis: Math.round((o.bateria?.percentage ?? 0) * 100) + "%"; onKlik: o.panel = !o.panel }
           Guzik { napis: Qt.locale(o.jezyk === "en" ? "en_US" : "pl_PL").toString(zegar.date, "ddd d MMM   HH:mm"); onKlik: o.panel = !o.panel }
@@ -289,23 +306,59 @@ ShellRoot {
         ColumnLayout { id: sr; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 22 } spacing: 16
           Column { Tekst { text: Qt.locale(o.jezyk === "en" ? "en_US" : "pl_PL").toString(zegar.date, "HH:mm"); font.pixelSize: 44; font.weight: 700 }
             Tekst { text: Qt.locale(o.jezyk === "en" ? "en_US" : "pl_PL").toString(zegar.date, "dddd, d MMMM yyyy"); color: o.cichy; font.pixelSize: 15 } }
-          RowLayout { visible: !!o.glosnik?.audio; Layout.fillWidth: true; spacing: 10
-            Guzik { n: o.glosnik?.audio?.muted ? "cisza" : "glos"; onKlik: o.glosnik.audio.muted = !o.glosnik.audio.muted }
-            Slider { id: sl; Layout.fillWidth: true; value: o.glosnik?.audio?.volume ?? 0; onMoved: o.glosnik.audio.volume = value
-              background: Rectangle { x: 0; anchors.verticalCenter: parent.verticalCenter; width: sl.width; height: 8; radius: 4; color: "#33ffffff"; Rectangle { width: sl.visualPosition * parent.width; height: 8; radius: 4; color: o.slonce } }
-              handle: Rectangle { x: sl.visualPosition * (sl.width - 20); anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; radius: 10; color: o.jasny } } }
-          Wiersz { n: "siec"; tytul: o.tl("Internet"); opis: siec.nazwa ? o.tl("Połączono: ") + siec.nazwa.split(":").slice(1).join(":") : o.tl("Brak połączenia"); onKlik: o.uruchom(["nm-connection-editor"]) }
-          Wiersz { n: "obok"; tytul: o.tl("Okna obok siebie"); opis: ust.obok ? o.tl("Okna same dzielą ekran") : o.tl("Okna pływają swobodnie"); przelacznik: true; wl: ust.obok; onKlik: { ust.obok = !ust.obok; Quickshell.execDetached(["hyprctl", "eval", "orbita_obok(" + ust.obok + ")"]) } }
-          Wiersz { n: "menu"; tytul: o.tl("Animacje"); opis: ust.animacje ? o.tl("Gwiazdy migają, okna sprężynują") : o.tl("Wyłączone"); przelacznik: true; wl: ust.animacje; onKlik: { ust.animacje = !ust.animacje; Quickshell.execDetached(["hyprctl", "eval", "hl.config({ animations = { enabled = " + ust.animacje + " } })"]) } }
-          Row { spacing: 8
-            Tekst { text: "Język / Language"; font.weight: 700; width: 170; height: 34; verticalAlignment: Text.AlignVCenter }
-            Repeater { model: [["pl", "Polski"], ["en", "English"]]; Guzik { required property var modelData; napis: modelData[1]; znak: o.jezyk === modelData[0] ? "#121639" : o.jasny; kolor: o.jezyk === modelData[0] ? o.slonce : "#1fffffff"; najazd: o.jezyk === modelData[0] ? o.slonce : "#33ffffff"; onKlik: o.ustawJezyk(modelData[0]) } } }
-          Tekst { text: o.tl("Tapeta"); font.weight: 700 }
-          RowLayout { Layout.fillWidth: true; spacing: 10
-            Repeater { model: ["orbita", "zachod", "szmaragd"]
-              Rectangle { id: tp; required property string modelData; Layout.fillWidth: true; implicitHeight: 64; radius: 10; color: ust.tapeta === modelData ? o.slonce : "#33ffffff"
-                Image { anchors.fill: parent; anchors.margins: 3; source: Qt.resolvedUrl("tapety/" + tp.modelData + ".png"); sourceSize.width: 240; fillMode: Image.PreserveAspectCrop }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ust.tapeta = tp.modelData } } } } } } } }
+          Suwak { visible: !!o.glosnik?.audio; n: o.glosnik?.audio?.muted ? "cisza" : "glos"; ile: o.glosnik?.audio?.volume ?? 0; onZmiana: v => o.glosnik.audio.volume = v; onZnaczek: o.glosnik.audio.muted = !o.glosnik.audio.muted }
+          Suwak { visible: !!o.mikrofon?.audio; n: o.mikrofon?.audio?.muted ? "mikcisza" : "mik"; ile: o.mikrofon?.audio?.volume ?? 0; onZmiana: v => o.mikrofon.audio.volume = v; onZnaczek: o.mikrofon.audio.muted = !o.mikrofon.audio.muted }
+          Suwak { id: jas; visible: maks > 0; property real maks: 0; n: "slonko"; onZmiana: v => { ile = Math.max(.02, v); jasUst.restart() }
+            Process { running: true; command: ["brightnessctl", "-m", "-c", "backlight"]; stdout: StdioCollector { onStreamFinished: { const m = text.split("\n")[0].split(","); if (m.length > 4) { jas.ile = m[2] / m[4]; jas.maks = +m[4] } } } }
+            Timer { id: jasUst; interval: 40; onTriggered: Quickshell.execDetached(["brightnessctl", "-q", "-c", "backlight", "set", Math.round(jas.ile * 100) + "%"]) } }
+
+          // internet
+          Wiersz { n: o.kabel ? "kabel" : "siec"; tytul: "Internet"; przelacznik: !!o.wifi; wl: Networking.wifiEnabled
+            opis: o.kabel ? o.tl("Połączono kablem") : o.siecWifi ? o.siecWifi.name : !o.wifi ? o.tl("Brak połączenia") : Networking.wifiEnabled ? o.tl("Wybierz sieć") : o.tl("Wi-Fi wyłączone")
+            onKlik: if (o.wifi) Networking.wifiEnabled = !Networking.wifiEnabled }
+          Binding { target: o.wifi; property: "scannerEnabled"; value: true; when: !!o.wifi && Networking.wifiEnabled }
+          ListView { id: sieci; visible: count > 0; Layout.fillWidth: true; Layout.topMargin: -8; implicitHeight: Math.min(contentHeight, 236); clip: true; spacing: 2; ScrollBar.vertical: ScrollBar {}
+            property string otwarta: ""; property string zle: ""
+            model: ScriptModel { values: !Networking.wifiEnabled || !o.wifi ? [] : o.wifi.networks.values.filter(n => n.name).sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || (b.signalStrength - a.signalStrength)) }
+            delegate: Rectangle { id: sw; required property var modelData; readonly property bool wolna: [WifiSecurityType.Open, WifiSecurityType.Owe].includes(modelData.security); readonly property bool rozw: sieci.otwarta === modelData.name
+              width: sieci.width; height: rozw ? 96 : 42; radius: 10; color: rozw || sm.containsMouse ? "#24ffffff" : "transparent"
+              Connections { target: sw.modelData; function onConnectionFailed(r) { sieci.zle = sw.modelData.name; if (!sw.wolna) sieci.otwarta = sw.modelData.name } function onConnectedChanged() { if (sw.modelData.connected && sw.rozw) sieci.otwarta = "" } }
+              MouseArea { id: sm; width: parent.width; height: 42; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: { const n = sw.modelData; sieci.zle = ""; if (n.connected) n.disconnect(); else if (n.known || sw.wolna) n.connect(); else sieci.otwarta = sw.rozw ? "" : n.name } }
+              Znak { x: 14; y: 11; n: "siec"; opacity: .35 + .65 * sw.modelData.signalStrength }
+              Tekst { x: 46; y: 11; width: parent.width - 150; text: sw.modelData.name; font.weight: sw.modelData.connected ? 700 : 400; color: sw.modelData.connected ? o.slonce : o.jasny }
+              Tekst { y: 12; anchors { right: parent.right; rightMargin: 14 } font.pixelSize: 13; color: sieci.zle === sw.modelData.name ? "#ff8a94" : o.cichy
+                text: sw.modelData.stateChanging ? o.tl("Łączę") : sieci.zle === sw.modelData.name ? o.tl("Nie udało się") : sw.modelData.connected ? o.tl("Rozłącz") : sw.modelData.known ? o.tl("Zapisana") : sw.wolna ? o.tl("Bez hasła") : "" }
+              RowLayout { visible: sw.rozw; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 } spacing: 8
+                TextField { id: hs; Layout.fillWidth: true; implicitHeight: 38; leftPadding: 12; echoMode: TextInput.Password; placeholderText: o.tl("Hasło"); color: o.jasny; placeholderTextColor: "#8e97cc"; font.pixelSize: 15; background: Rectangle { radius: 9; color: "#0b0f2b"; border.width: 2; border.color: hs.activeFocus ? o.slonce : "transparent" }
+                  onVisibleChanged: if (visible) forceActiveFocus(); onAccepted: polacz(); Keys.onEscapePressed: sieci.otwarta = ""
+                  function polacz() { if (text.length < 8) return; sieci.zle = ""; sw.modelData.connectWithPsk(text); text = "" } }
+                Guzik { napis: o.tl("Połącz"); implicitHeight: 38; kolor: o.slonce; najazd: "#ffe48f"; znak: "#121639"; onKlik: hs.polacz() } } } }
+
+          // bluetooth
+          Wiersz { visible: !!o.bt; n: "bt"; tytul: "Bluetooth"; przelacznik: true; wl: o.bt?.enabled ?? false; onKlik: o.bt.enabled = !o.bt.enabled
+            opis: { if (!o.bt?.enabled) return o.tl("Wyłączony"); const p = o.bt.devices.values.filter(d => d.connected).map(d => d.name); return p.length ? p.join(", ") : o.tl("Nic nie jest połączone") } }
+          Column { visible: o.bt?.enabled ?? false; Layout.fillWidth: true; Layout.topMargin: -8; spacing: 2
+            Repeater { model: ScriptModel { values: (o.bt?.devices.values ?? []).filter(d => d.paired).slice(0, 5) }
+              Rectangle { id: ur; required property var modelData; width: parent.width; height: 42; radius: 10; color: um.containsMouse ? "#24ffffff" : "transparent"
+                Tekst { x: 46; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 150; text: ur.modelData.name; font.weight: ur.modelData.connected ? 700 : 400; color: ur.modelData.connected ? o.slonce : o.jasny }
+                Tekst { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } font.pixelSize: 13; color: o.cichy; text: ur.modelData.connected ? (ur.modelData.batteryAvailable ? Math.round(ur.modelData.battery * 100) + "%" : o.tl("Rozłącz")) : o.tl("Połącz") }
+                MouseArea { id: um; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ur.modelData.connected ? ur.modelData.disconnect() : ur.modelData.connect() } } }
+            Guzik { napis: o.tl("Dodaj urządzenie"); znak: o.slonce; x: 34; onKlik: o.uruchom(["blueman-manager"]) } }
+
+          RowLayout { Layout.fillWidth: true; Layout.topMargin: 2; spacing: 2
+            Guzik { n: "suwaki"; napis: o.tl("Ustawienia"); onKlik: o.ustawienia() }
+            Item { Layout.fillWidth: true }
+            Guzik { n: "klodka"; onKlik: o.uruchom(["orbita-blokada"]) }
+            Guzik { n: "restart"; onKlik: o.uruchom(["systemctl", "reboot"]) }
+            Guzik { n: "moc"; najazd: o.koral; onKlik: o.uruchom(["systemctl", "poweroff"]) } } } } } }
+
+  component Suwak: RowLayout { id: su; property string n; property real ile; signal zmiana(real v); signal znaczek(); Layout.fillWidth: true; spacing: 10
+    Guzik { n: su.n || "x"; onKlik: su.znaczek() }
+    Slider { id: sl; Layout.fillWidth: true; value: su.ile; onMoved: su.zmiana(value)
+      background: Rectangle { anchors.verticalCenter: parent.verticalCenter; width: sl.width; height: 8; radius: 4; color: "#33ffffff"; Rectangle { width: sl.visualPosition * parent.width; height: 8; radius: 4; color: o.slonce } }
+      handle: Rectangle { x: sl.visualPosition * (sl.width - 20); anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; radius: 10; color: o.jasny } }
+    Tekst { text: Math.round(su.ile * 100) + "%"; color: o.cichy; font.pixelSize: 13; Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight } }
 
   component Wiersz: Rectangle { id: wi; property string n; property string tytul; property string opis; property bool przelacznik: false; property bool wl: false; signal klik()
     Layout.fillWidth: true; implicitHeight: 62; radius: 12; color: wm.containsMouse ? "#2b3470" : o.noc2
