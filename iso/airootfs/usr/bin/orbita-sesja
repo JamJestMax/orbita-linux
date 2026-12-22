@@ -1,0 +1,5 @@
+#!/bin/sh
+export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland LANG=pl_PL.UTF-8
+export QT_QPA_PLATFORMTHEME=kde XDG_MENU_PREFIX=arch-
+xdg-user-dirs-update
+exec start-hyprland -- -c /usr/share/orbita/hyprland.lua

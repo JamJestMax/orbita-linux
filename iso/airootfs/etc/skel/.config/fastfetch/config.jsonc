@@ -1,0 +1,8 @@
+{
+  "logo": { "source": "/usr/share/orbita/logo.txt", "type": "file", "color": { "1": "38;2;63;191;174", "2": "38;2;255;215;94", "3": "38;2;217;222;240" }, "padding": { "top": 1, "right": 3 } },
+  "display": { "separator": "  ", "color": { "keys": "38;2;255;215;94", "title": "38;2;63;191;174" } },
+  "modules": [ "title", "break",
+    { "type": "os", "key": "System", "format": "Orbita Linux" }, { "type": "kernel", "key": "Jądro" }, { "type": "custom", "key": "Pulpit", "format": "Orbita (Hyprland)" },
+    { "type": "packages", "key": "Pakiety" }, { "type": "uptime", "key": "Działa od" }, { "type": "cpu", "key": "Procesor" }, { "type": "gpu", "key": "Grafika" },
+    { "type": "memory", "key": "Pamięć" }, { "type": "display", "key": "Ekran" }, "break", "colors" ]
+}

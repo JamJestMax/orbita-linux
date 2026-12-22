@@ -1,0 +1,8 @@
+#!/bin/bash
+# orbita-otworz NAZWA POLECENIE... : uruchamia program i mowi wprost, gdy sie nie uda
+n=$1; shift; log=$(mktemp); trap 'rm -f "$log"' EXIT; t=$SECONDS
+"$@" >/dev/null 2>"$log"; k=$?
+if [ $k -ne 0 ] && [ $((SECONDS - t)) -lt 8 ]; then
+  case $k in 126|127) p="Tego programu nie ma w systemie albo jest uszkodzony.";; *) p=$(grep -v '^$' "$log" | tail -1 | cut -c1-160); p=${p:-Program zamknął się z błędem $k.};; esac
+  notify-send -a Orbita "Nie udało się otworzyć: $n" "$p"
+fi

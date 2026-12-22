@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Zainstaluj Orbitę
+Comment=Instaluje system na dysku komputera
+Exec=qs -p /usr/share/orbita/instalator.qml
+Icon=orbita-instalator
+Categories=System;

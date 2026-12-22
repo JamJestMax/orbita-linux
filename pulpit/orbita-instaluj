@@ -1,0 +1,79 @@
+#!/bin/bash
+# Instalator Orbity.   orbita-instaluj --dyski                          lista dyskow (JSON)
+#                      orbita-instaluj DYSK UZYTKOWNIK KOMPUTER 0|1     haslo na wejsciu; 1 = logowanie bez hasla
+set -Eeuo pipefail
+SFS=; for f in /run/archiso/bootmnt/arch/x86_64/airootfs.sfs /run/archiso/copytoram/airootfs.sfs; do [ -e $f ] && SFS=$f; done
+MIN=$((20*1000*1000*1000))
+dyski() { lsblk -J -b -o NAME,PATH,SIZE,MODEL,TYPE,RO,TRAN,LABEL,FSTYPE,MOUNTPOINTS | python3 -Ic '
+import json,sys
+w=[]
+for d in json.load(sys.stdin)["blockdevices"]:
+    if d["type"]!="disk" or d["ro"] or d["name"].startswith(("zram","loop","fd")): continue
+    cz=[]
+    def idz(x):
+        cz.append(x)
+        for c in x.get("children") or []: idz(c)
+    idz(d)
+    if any(m for x in cz for m in x["mountpoints"] or []): continue      # w uzyciu, np. pendrive z Orbita
+    if any((x.get("label") or "").startswith("ORBITA_") for x in cz): continue
+    nazwy=[x["label"] or x["fstype"] for x in cz[1:] if x["label"] or x["fstype"]]
+    w.append(dict(sciezka=d["path"],model=(d["model"] or "Dysk").strip(),rozmiar=d["size"],usb=d["tran"]=="usb",zawartosc=nazwy,partycje=len(cz)-1,zamaly=d["size"]<'$MIN'))
+print(json.dumps(w))'; }
+[ "${1:-}" = --dyski ] && { dyski; exit; }
+p() { echo "POSTEP $1 $2"; }
+blad() { echo "BLAD ${1:-Instalacja przerwana w linii $2: $3}"; umount -R /mnt 2>/dev/null || true; exit 1; }
+trap 'blad "" $LINENO "$BASH_COMMAND"' ERR
+[ $EUID = 0 ] || blad "Potrzebne są uprawnienia administratora."
+[ -n "$SFS" ] || blad "Instalator działa tylko z pendrive'a z Orbitą."
+D=$1 U=$2 H=$3 A=$4; IFS= read -r HASLO
+[[ $U =~ ^[a-z][a-z0-9_-]{0,30}$ ]] || blad "Zła nazwa użytkownika."
+[[ $H =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,62}$ ]] || blad "Zła nazwa komputera."
+[ -n "$HASLO" ] || blad "Hasło nie może być puste."
+dyski | python3 -Ic 'import json,sys;sys.exit(not any(d["sciezka"]==sys.argv[1] and not d["zamaly"] for d in json.load(sys.stdin)))' "$D" || blad "Na dysku $D nie można zainstalować Orbity."
+mountpoint -q /mnt && blad "Folder /mnt jest już używany."
+
+p 2 "Przygotowuję dysk"
+wipefs -af "$D" >/dev/null; sgdisk -Z "$D" >/dev/null
+sgdisk -n1:0:+1M -t1:ef02 -n2:0:+1G -t2:ef00 -c2:ORBITA-EFI -n3:0:0 -t3:8304 -c3:Orbita "$D" >/dev/null
+partprobe "$D"; udevadm settle
+case $D in *[0-9]) P=${D}p;; *) P=$D;; esac
+mkfs.fat -F32 -n ORBITAEFI ${P}2 >/dev/null; mkfs.ext4 -qF -L orbita ${P}3
+mount ${P}3 /mnt; 
+p 5 "Kopiuję system"
+if ! unsquashfs -f -percentage -d /mnt "$SFS" 2>/tmp/orbita-kopia.log | tr '\r' '\n' | { o=; while read -r n; do n=${n//[^0-9]/}; if [ -n "$n" ] && [ "$n" -le 100 ] && [ "$n" != "$o" ]; then o=$n; p $((5 + n*65/100)) "Kopiuję system"; fi; done; true; }; then blad "Nie udało się skopiować systemu: $(tail -1 /tmp/orbita-kopia.log)"; fi
+mkdir -p /mnt/boot/efi; mount ${P}2 /mnt/boot/efi; genfstab -U /mnt > /mnt/etc/fstab
+
+p 72 "Usuwam części wersji z pendrive'a"
+E=/mnt/etc; S=$E/systemd/system
+rm -rf $S/{choose-mirror,pacman-init,livecd-talk,livecd-alsa-unmuter}.service $S/etc-pacman.d-gnupg.mount $S/getty@tty1.service.d $S/sound.target.wants $S/multi-user.target.wants/{choose-mirror,pacman-init}.service \
+  $E/systemd/journald.conf.d/volatile-storage.conf $E/systemd/logind.conf.d/do-not-suspend.conf $E/mkinitcpio.conf.d/archiso.conf $E/motd /mnt/root/.automated_script.sh /mnt/root/.zlogin \
+  /mnt/usr/local/bin/{choose-mirror,Installation_guide,livecd-sound} /mnt/usr/share/applications/orbita-instalator.desktop
+echo "$H" > $E/hostname; printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$H" > $E/hosts; : > $E/machine-id
+K=$(basename /mnt/usr/lib/modules/*); cp /mnt/usr/lib/modules/$K/vmlinuz /mnt/boot/vmlinuz-linux
+printf 'ALL_kver="/boot/vmlinuz-linux"\nPRESETS=(default fallback)\ndefault_image="/boot/initramfs-linux.img"\nfallback_image="/boot/initramfs-linux-fallback.img"\nfallback_options="-S autodetect"\n' > $E/mkinitcpio.d/linux.preset
+
+p 76 "Tworzę konto"
+arch-chroot /mnt userdel -r orbita >/dev/null 2>&1 || true
+arch-chroot /mnt useradd -m -G wheel,video,audio,input,storage -s /usr/bin/bash "$U"
+printf '%s:%s\n' "$U" "$HASLO" | arch-chroot /mnt chpasswd; unset HASLO
+arch-chroot /mnt passwd -l root >/dev/null
+echo '%wheel ALL=(ALL:ALL) ALL' > $E/sudoers.d/orbita; chmod 440 $E/sudoers.d/orbita
+{ printf '[terminal]\nvt = 1\n\n[default_session]\ncommand = "tuigreet --time --remember --asterisks --theme '"'border=yellow;title=yellow;text=white;prompt=cyan;time=cyan;action=blue;button=yellow'"' --greeting '"'Orbita Linux'"' --cmd /usr/bin/orbita-sesja"\nuser = "greeter"\n'
+  [ "$A" = 1 ] && printf '\n[initial_session]\ncommand = "/usr/bin/orbita-sesja"\nuser = "%s"\n' "$U"; true; } > $E/greetd/config.toml
+
+p 80 "Przygotowuję aktualizacje"
+arch-chroot /mnt pacman-key --init >/dev/null 2>&1; arch-chroot /mnt pacman-key --populate archlinux >/dev/null 2>&1
+arch-chroot /mnt pacman -Rn --noconfirm mkinitcpio-archiso >/dev/null 2>&1 || true
+p 86 "Buduję pliki startowe"
+arch-chroot /mnt mkinitcpio -P > /tmp/orbita-mkinitcpio.log 2>&1 || [ -s /mnt/boot/initramfs-linux.img ]
+[ -s /mnt/boot/initramfs-linux.img ] || blad "Nie udało się zbudować plików startowych."
+p 94 "Instaluję program rozruchowy"
+sed -i -e 's/^#\?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Orbita"/' -e 's/^#\?GRUB_TIMEOUT=.*/GRUB_TIMEOUT=3/' $E/default/grub
+arch-chroot /mnt grub-install --target=i386-pc "$D" >/dev/null 2>&1
+if [ -d /sys/firmware/efi ]; then
+  arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Orbita >/dev/null 2>&1
+fi
+arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --no-nvram >/dev/null 2>&1
+arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1; grep -q vmlinuz-linux /mnt/boot/grub/grub.cfg
+p 98 "Zapisuję wszystko na dysku"; sync; umount -R /mnt
+p 100 "Gotowe"; echo GOTOWE

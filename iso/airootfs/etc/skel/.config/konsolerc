@@ -1,0 +1,8 @@
+[Desktop Entry]
+DefaultProfile=Orbita.profile
+
+[KonsoleWindow]
+RememberWindowSize=false
+
+[MainWindow]
+ToolBarsMovable=Disabled

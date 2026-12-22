@@ -1,0 +1,259 @@
+//@ pragma UseQApplication
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls.Basic
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import Quickshell.Services.Notifications
+import Qt.labs.folderlistmodel
+
+ShellRoot {
+  id: o
+  readonly property color noc: "#e6121639"
+  readonly property color noc2: "#1f2654"
+  readonly property color jasny: "#f4efe0"
+  readonly property color cichy: "#aeb5dd"
+  readonly property color slonce: "#ffd75e"
+  readonly property color koral: "#ea4452"
+  property bool menu: false
+  readonly property var ukryte: ["lftp", "vim", "stoken-gui", "stoken-gui-small", "qv4l2", "qvidcap", "xfce4-about", "avahi-discover", "bssh", "bvnc"]
+  property bool panel: false
+  property bool pomoc: false
+  readonly property var okno: Hyprland.activeToplevel && Hyprland.activeToplevel.activated ? Hyprland.activeToplevel : null
+  readonly property var glosnik: Pipewire.defaultAudioSink
+  readonly property var bateria: UPower.displayDevice
+  readonly property var ikony: ({
+    menu: '<circle cx="12" cy="12" r="5" fill="C" stroke="none"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-25 12 12)"/>',
+    mini: '<path d="M6 17h12"/>', maks: '<rect x="6" y="6" width="12" height="12" rx="2"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>',
+    glos: '<path d="M4 10v4h4l5 4V6L8 10z" fill="C"/><path d="M16 9q3 3 0 6M18.500 6.500q5 5.500 0 11"/>', cisza: '<path d="M4 10v4h4l5 4V6L8 10z" fill="C"/><path d="M17 9l5 6M22 9l-5 6"/>',
+    siec: '<path d="M3 10q9-8 18 0M6.500 13.500q5.500-5 11 0"/><circle cx="12" cy="17.500" r="1.600" fill="C"/>', bat: '<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21.500 11v3"/>',
+    moc: '<path d="M12 4v8M7 7a7 7 0 1 0 10 0"/>', restart: '<path d="M19 12a7 7 0 1 1-2-5M18 3v5h-5"/>', wyjdz: '<path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9"/>', klodka: '<rect x="6" y="11" width="12" height="8" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>',
+    obok: '<rect x="4" y="5" width="7" height="14" rx="1.500"/><rect x="13" y="5" width="7" height="6" rx="1.500"/><rect x="13" y="13" width="7" height="6" rx="1.500"/>', pyt: '<path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2"/><circle cx="12" cy="17.500" r=".6" fill="C"/>' })
+  function ic(n, c) { return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ikony[n]}</svg>`.replace(/"C"/g, `"${c || '#f4efe0'}"`)) }
+  function wpis(t) { const id = t?.wayland?.appId ?? ""; return id ? DesktopEntries.heuristicLookup(id) : null }
+  function ikona(n) { return (n && Quickshell.iconPath(n, true)) || Quickshell.iconPath("application-x-executable", true) || ic("menu", "#ffd75e") }
+  function hy(s) { Hyprland.dispatch(s) }
+  function adr(t) { return `"address:0x${t.address}"` }
+  function schowaj(t) { if (t) hy(`hl.dsp.window.move({ workspace = "special:schowane", follow = false, window = ${adr(t)} })`) }
+  function pokaz(t) {
+    if (t.workspace && t.workspace.name.startsWith("special")) hy(`hl.dsp.window.move({ workspace = ${Hyprland.focusedWorkspace?.id ?? 1}, follow = false, window = ${adr(t)} })`)
+    hy(`hl.dsp.focus({ window = ${adr(t)} })`); hy(`hl.dsp.window.alter_zorder({ mode = "top", window = ${adr(t)} })`)
+  }
+  function uruchom(k) { Quickshell.execDetached(k); menu = false; panel = false }
+  readonly property string nowyFolder: "cd \"$(xdg-user-dir DESKTOP)\" && n='Nowy folder'; i=2; while [ -e \"$n\" ]; do n=\"Nowy folder $i\"; i=$((i+1)); done; mkdir \"$n\""
+  // uruchamianie z komunikatem, gdy program sie nie otworzy
+  function start(e) { Quickshell.execDetached({ command: ["orbita-otworz", e.name].concat(e.runInTerminal ? ["konsole", "-e"] : [], e.command), workingDirectory: e.workingDirectory || Quickshell.env("HOME") }) }
+  function otworz(plik, nazwa) { Quickshell.execDetached(["orbita-otworz", nazwa, "kioclient", "exec", "" + plik]) }
+  onMenuChanged: if (menu) { panel = false; pomoc = false }
+  onPanelChanged: if (panel) menu = false
+  onOknoChanged: if (okno) pomoc = false
+
+  PwObjectTracker { objects: [o.glosnik] }
+  FileView {
+    path: Quickshell.env("HOME") + "/.config/orbita.json"; blockLoading: true; printErrors: false
+    onAdapterUpdated: writeAdapter()
+    JsonAdapter { id: ust; property string tapeta: "orbita"; property bool obok: false; property bool animacje: true; property bool powitanie: true; property list<string> przypiete: ["orbita-instalator", "firefox", "org.kde.dolphin", "org.kde.konsole", "org.kde.kate", "talia-swiatow"] }
+  }
+  Component.onCompleted: { pomoc = ust.powitanie; if (ust.obok) Quickshell.execDetached(["hyprctl", "eval", "orbita_obok(true)"]); if (!ust.animacje) Quickshell.execDetached(["hyprctl", "eval", "hl.config({ animations = { enabled = false } })"]) }
+  IpcHandler {
+    target: "orbita"
+    function menu(): void { o.menu = !o.menu }
+    function panel(): void { o.panel = !o.panel }
+    function pomoc(): void { o.pomoc = !o.pomoc }
+    function schowaj(): void { o.schowaj(o.okno) }
+  }
+  SystemClock { id: zegar; precision: SystemClock.Minutes }
+  Process {
+    id: siec; property string nazwa: ""
+    command: ["sh", "-c", "nmcli -t -f TYPE,NAME connection show --active 2>/dev/null | grep -E '^(802-3|802-11)' | head -1"]
+    stdout: StdioCollector { onStreamFinished: siec.nazwa = text.trim() }
+  }
+  Process { id: gdzie; running: true; command: ["xdg-user-dir", "DESKTOP"]; stdout: StdioCollector { onStreamFinished: pliki.folder = "file://" + text.trim() } }
+  FolderListModel { id: pliki; showDirsFirst: true; sortField: FolderListModel.Name }
+  function ikonaPliku(n, dir, url) {
+    if (dir) return ikona("folder"); const r = n.split(".").pop().toLowerCase()
+    if (["png", "jpg", "jpeg", "webp", "gif", "svg"].includes(r)) return url
+    if (r === "desktop") { const e = DesktopEntries.applications.values.find(e => e.id === n.slice(0, -8)); return ikona(e?.icon) }
+    return ikona({ pdf: "application-pdf", zip: "application-zip", "7z": "application-zip", rar: "application-zip", mp3: "audio-x-generic", flac: "audio-x-generic", ogg: "audio-x-generic", mp4: "video-x-generic", mkv: "video-x-generic", webm: "video-x-generic", html: "text-html", sh: "text-x-script" }[r] ?? "text-x-generic")
+  }
+  Timer { interval: 5000; running: true; repeat: true; triggeredOnStart: true; onTriggered: siec.running = true }
+
+  component Tekst: Text { color: o.jasny; font.family: "Inter, Noto Sans"; font.pixelSize: 14; elide: Text.ElideRight }
+  component Znak: Image { property string n; property color c: o.jasny; source: o.ic(n, "" + c); sourceSize: Qt.size(48, 48); width: 20; height: 20 }
+  component Guzik: Rectangle {
+    id: g; property string n; property string napis; property color kolor: "transparent"; property color najazd: "#33ffffff"; property color znak: o.jasny; signal klik()
+    implicitWidth: r.implicitWidth + (napis ? 26 : 14); implicitHeight: 34; radius: 9; color: m.containsMouse ? najazd : kolor
+    Behavior on color { ColorAnimation { duration: 110 } }
+    Row { id: r; anchors.centerIn: parent; spacing: 8
+      Znak { visible: g.n; n: g.n || "x"; c: g.znak; anchors.verticalCenter: parent.verticalCenter }
+      Tekst { visible: g.napis; text: g.napis; color: g.znak; font.weight: 600; anchors.verticalCenter: parent.verticalCenter } }
+    MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: g.klik() }
+  }
+
+  Variants { model: Quickshell.screens
+    Scope { id: ek; required property var modelData
+      PanelWindow { screen: ek.modelData; WlrLayershell.layer: WlrLayer.Background; WlrLayershell.namespace: "orbita-tapeta"; exclusionMode: ExclusionMode.Ignore; anchors { top: true; bottom: true; left: true; right: true }
+        color: "#0b0f2b"
+        Image { anchors.fill: parent; source: Qt.resolvedUrl("tapety/" + ust.tapeta + ".png"); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+        Item { id: niebo; anchors.fill: parent; readonly property bool zyje: ust.animacje && !(Hyprland.focusedWorkspace?.hasFullscreen ?? false)
+          Repeater { model: 22; Rectangle { id: gw; required property int index; readonly property real s: 2 + index % 3; x: ((index * 379 + 90) % 1000) / 1000 * niebo.width; y: ((index * 211 + 60) % 560) / 1000 * niebo.height; width: s; height: s; radius: s; color: "#fff6d8"; opacity: .15
+              SequentialAnimation on opacity { running: niebo.zyje; loops: Animation.Infinite; PauseAnimation { duration: 400 * (gw.index % 9) } NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: .15; duration: 1300; easing.type: Easing.InOutSine } PauseAnimation { duration: 1500 } } } }
+          Rectangle { id: spada; width: 170; height: 3; radius: 2; rotation: 24; opacity: 0; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#00ffffff" } GradientStop { position: 1; color: "#fff6d8" } }
+            ParallelAnimation { id: lot; NumberAnimation { target: spada; property: "x"; from: spada.sx; to: spada.sx + 620; duration: 950 } NumberAnimation { target: spada; property: "y"; from: spada.sy; to: spada.sy + 276; duration: 950 }
+              SequentialAnimation { NumberAnimation { target: spada; property: "opacity"; to: 1; duration: 180 } PauseAnimation { duration: 380 } NumberAnimation { target: spada; property: "opacity"; to: 0; duration: 390 } } }
+            property real sx: 0; property real sy: 0 }
+          Timer { interval: 14000; repeat: true; running: niebo.zyje; onTriggered: { spada.sx = Math.random() * niebo.width * .6; spada.sy = 60 + Math.random() * niebo.height * .25; interval = 9000 + Math.random() * 16000; lot.restart() } } }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
+          onClicked: e => { o.menu = false; o.panel = false; siat.wybrany = ""; if (e.button === Qt.RightButton) mp.otworz(e.x, e.y, "", ""); else mp.visible = false } }
+        DropArea { id: upusc; anchors.fill: parent; keys: ["text/uri-list"]
+          onDropped: d => { for (const u of d.urls) Quickshell.execDetached(["orbita-otworz", "kopiowanie na pulpit", "kioclient", "copy", "" + u, "" + pliki.folder]); d.accept(Qt.CopyAction) }
+          Rectangle { anchors.fill: parent; visible: upusc.containsDrag; color: "#1affd75e"; border { width: 4; color: o.slonce } } }
+        GridView { id: siat; property string wybrany: ""; anchors { fill: parent; topMargin: 60; bottomMargin: 84; leftMargin: 14; rightMargin: 14 } flow: GridView.FlowTopToBottom; cellWidth: 112; cellHeight: 112; interactive: false; model: pliki
+          delegate: Rectangle { id: pl; required property string fileName; required property bool fileIsDir; required property url fileUrl; readonly property string podpis: fileName.endsWith(".desktop") ? (DesktopEntries.applications.values.find(e => e.id === fileName.slice(0, -8))?.name ?? fileName) : fileName
+            width: 104; height: 106; radius: 12; color: siat.wybrany === fileName ? "#4dffd75e" : pm.containsMouse ? "#26ffffff" : "transparent"
+            Image { anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: 54; height: 54; sourceSize: Qt.size(108, 108); fillMode: Image.PreserveAspectFit; asynchronous: true; source: o.ikonaPliku(pl.fileName, pl.fileIsDir, pl.fileUrl) }
+            Tekst { anchors { left: parent.left; right: parent.right; margins: 4 } y: 66; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 2; font.pixelSize: 13; style: Text.Outline; styleColor: "#99000000"; text: pl.podpis }
+            MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
+              onClicked: e => { siat.wybrany = pl.fileName; if (e.button === Qt.RightButton) { const p = mapToItem(mp.parent, e.x, e.y); mp.otworz(p.x, p.y, "" + pl.fileUrl, pl.podpis) } else mp.visible = false }
+              onDoubleClicked: o.otworz(pl.fileUrl, pl.podpis) } } }
+        Rectangle { id: mp; property string plik; property string nazwa; visible: false; width: 230; height: mk.implicitHeight + 12; radius: 12; color: "#f8121639"; border.color: "#3dffffff"
+          function otworz(mx, my, p, n) { plik = p; nazwa = n; x = Math.min(mx, parent.width - width - 8); y = Math.min(my, parent.height - height - 8); visible = true }
+          Column { id: mk; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+            Repeater { model: mp.plik ? [["Otwórz", () => o.otworz(mp.plik, mp.nazwa)], ["Przenieś do kosza", () => Quickshell.execDetached(["orbita-otworz", "kosz", "kioclient", "move", mp.plik, "trash:/"])]]
+                : [["Nowy folder", () => Quickshell.execDetached(["sh", "-c", o.nowyFolder])], ["Otwórz w Dolphinie", () => o.otworz(pliki.folder, "Pulpit")], ["Zmień tapetę", () => o.panel = true]]
+              Rectangle { id: pz; required property var modelData; width: mk.width; height: 38; radius: 8; color: zm.containsMouse ? "#33ffffff" : "transparent"
+                Tekst { x: 12; anchors.verticalCenter: parent.verticalCenter; text: pz.modelData[0] }
+                MouseArea { id: zm; anchors.fill: parent; hoverEnabled: true; onClicked: { mp.visible = false; pz.modelData[1]() } } } } } } }
+
+      // ---- gorny pasek ----
+      PanelWindow { screen: ek.modelData; WlrLayershell.namespace: "orbita-pasek"; anchors { top: true; left: true; right: true } implicitHeight: 44; color: o.noc
+        RowLayout { anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; spacing: 4
+          Guzik { n: "menu"; napis: "Programy"; znak: o.menu ? "#121639" : o.slonce; kolor: o.menu ? o.slonce : "transparent"; najazd: o.menu ? o.slonce : "#33ffffff"; onKlik: o.menu = !o.menu }
+          Item { width: 8 }
+          Repeater { model: 4
+            Guzik { required property int index; readonly property bool tu: Hyprland.focusedWorkspace?.id === index + 1; readonly property bool sa: Hyprland.workspaces.values.some(w => w.id === index + 1)
+              napis: index + 1; implicitWidth: 32; kolor: tu ? "#3dffffff" : "transparent"; znak: tu ? o.slonce : sa ? o.jasny : "#6d76ab"; onKlik: o.hy(`hl.dsp.focus({ workspace = ${index + 1} })`) } }
+          Item { Layout.fillWidth: true }
+          Rectangle { visible: !!o.okno; implicitHeight: 34; radius: 9; color: "#24ffffff"; Layout.fillWidth: true; Layout.minimumWidth: 130; Layout.maximumWidth: Math.min(620, tyt.implicitWidth + 132)
+            Tekst { id: tyt; anchors { left: parent.left; leftMargin: 14; right: ste.left; rightMargin: 6; verticalCenter: parent.verticalCenter } text: o.okno?.title ?? ""; font.weight: 600 }
+            Row { id: ste; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+              Guzik { n: "mini"; onKlik: o.schowaj(o.okno) }
+              Guzik { n: "maks"; onKlik: o.hy('hl.dsp.window.fullscreen({ mode = "maximized" })') }
+              Guzik { n: "x"; najazd: o.koral; onKlik: o.hy("hl.dsp.window.close()") } } }
+          Item { Layout.fillWidth: true }
+          Guzik { n: "siec"; znak: siec.nazwa ? o.jasny : "#6d76ab"; onKlik: o.panel = !o.panel }
+          Guzik { n: o.glosnik?.audio?.muted ? "cisza" : "glos"; napis: o.glosnik?.audio ? Math.round(o.glosnik.audio.volume * 100) + "%" : ""; onKlik: o.panel = !o.panel }
+          Guzik { visible: o.bateria?.isLaptopBattery ?? false; n: "bat"; napis: Math.round((o.bateria?.percentage ?? 0) * 100) + "%"; onKlik: o.panel = !o.panel }
+          Guzik { napis: Qt.locale("pl_PL").toString(zegar.date, "ddd d MMM   HH:mm"); onKlik: o.panel = !o.panel }
+        }
+      }
+
+      // ---- dok ----
+      PanelWindow { id: dok; screen: ek.modelData; WlrLayershell.namespace: "orbita-dok"; visible: stale.length + okna.length > 0; anchors.bottom: true; margins.bottom: 8; implicitWidth: rz.implicitWidth + 20; implicitHeight: 64; color: "transparent"
+        Rectangle { anchors.fill: parent; radius: 18; color: o.noc; border.color: "#2effffff" }
+        readonly property var okna: Hyprland.toplevels.values.filter(t => t.wayland)
+        readonly property var stale: ust.przypiete.map(i => DesktopEntries.applications.values.find(e => e.id === i)).filter(e => e && !okna.some(t => o.wpis(t) === e))
+        Row { id: rz; anchors.centerIn: parent; spacing: 6
+          Repeater { model: dok.stale; Kafel { required property var modelData; ikona: modelData.icon; nazwa: modelData.name; onLewy: o.start(modelData) } }
+          Rectangle { visible: dok.stale.length && dok.okna.length; width: 2; height: 36; radius: 1; color: "#33ffffff"; anchors.verticalCenter: parent.verticalCenter }
+          Repeater { model: dok.okna; Kafel { required property var modelData; readonly property var w: o.wpis(modelData); ikona: w?.icon ?? modelData.wayland?.appId ?? ""; nazwa: modelData.title; otwarte: true; czynne: modelData === o.okno
+              onLewy: czynne ? o.schowaj(modelData) : o.pokaz(modelData); onSrodek: modelData.wayland.close() } } }
+      }
+
+      // ---- powiadomienia ----
+      PanelWindow { screen: ek.modelData; visible: pow.trackedNotifications.values.length > 0; WlrLayershell.namespace: "orbita-powiadomienia"; anchors { top: true; right: true } margins { top: 10; right: 12 } implicitWidth: 360; implicitHeight: Math.max(1, kol.implicitHeight); color: "transparent"; exclusionMode: ExclusionMode.Normal
+        Column { id: kol; width: parent.width; spacing: 8
+          Repeater { model: pow.trackedNotifications
+            Rectangle { id: pw; required property var modelData; transform: Translate { id: pwt } NumberAnimation { target: pwt; property: "x"; from: 380; to: 0; duration: 340; easing.type: Easing.OutCubic; running: ust.animacje } width: 360; height: tr.implicitHeight + 26; radius: 14; color: "#f4121639"; border.color: "#44ffd75e"
+              Column { id: tr; anchors { left: parent.left; right: parent.right; margins: 16; verticalCenter: parent.verticalCenter } spacing: 3
+                Tekst { width: parent.width - 30; text: pw.modelData.summary; font.weight: 700; color: o.slonce }
+                Tekst { width: parent.width; text: pw.modelData.body; wrapMode: Text.Wrap; maximumLineCount: 4; visible: text } }
+              Guzik { n: "x"; anchors { right: parent.right; top: parent.top; margins: 4 } onKlik: pw.modelData.dismiss() }
+              Timer { interval: 7000; running: true; onTriggered: pw.modelData.expire() } } } } }
+    } }
+  NotificationServer { id: pow; bodySupported: true; onNotification: n => n.tracked = true }
+
+  component Kafel: Rectangle { id: k; property string ikona; property string nazwa; property bool otwarte: false; property bool czynne: false; signal lewy(); signal srodek()
+    width: 48; height: 48; radius: 12; color: czynne ? "#3dffffff" : mm.containsMouse ? "#26ffffff" : "transparent"
+    Image { anchors.centerIn: parent; width: 34; height: 34; sourceSize: Qt.size(68, 68); source: o.ikona(k.ikona); scale: mm.containsMouse ? 1.18 : 1; Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } } transform: Translate { id: skok }
+      SequentialAnimation { id: hop; loops: 3; NumberAnimation { target: skok; property: "y"; to: -9; duration: 150; easing.type: Easing.OutQuad } NumberAnimation { target: skok; property: "y"; to: 0; duration: 210; easing.type: Easing.OutBounce } } }
+    Rectangle { visible: k.otwarte; anchors { bottom: parent.bottom; bottomMargin: 1; horizontalCenter: parent.horizontalCenter } width: k.czynne ? 20 : 6; height: 4; radius: 2; color: o.slonce; Behavior on width { NumberAnimation { duration: 140 } } }
+    MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: e => { if (e.button === Qt.MiddleButton) k.srodek(); else { if (!k.otwarte && ust.animacje) hop.restart(); k.lewy() } } }
+    ToolTip.visible: mm.containsMouse && k.nazwa; ToolTip.text: k.nazwa; ToolTip.delay: 500 }
+
+  // ---- menu programow ----
+  LazyLoader { active: o.menu
+    PanelWindow { WlrLayershell.namespace: "orbita-menu"; WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive; anchors { top: true; bottom: true; left: true; right: true } exclusionMode: ExclusionMode.Normal; color: "transparent"
+      MouseArea { anchors.fill: parent; onClicked: o.menu = false }
+      Rectangle { id: mnr; x: 10; y: 10; transformOrigin: Item.TopLeft; Component.onCompleted: if (ust.animacje) mna.start(); ParallelAnimation { id: mna; NumberAnimation { target: mnr; property: "scale"; from: .86; to: 1; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.1 } NumberAnimation { target: mnr; property: "opacity"; from: 0; to: 1; duration: 150 } } width: 680; height: Math.min(620, parent.height - 20); radius: 18; color: "#f2121639"; border.color: "#2effffff"
+        MouseArea { anchors.fill: parent }
+        ColumnLayout { anchors.fill: parent; anchors.margins: 20; spacing: 14
+          TextField { id: szuk; Layout.fillWidth: true; implicitHeight: 48; leftPadding: 18; focus: true; placeholderText: "Czego szukasz?"; color: o.jasny; placeholderTextColor: "#8e97cc"; font.pixelSize: 17; background: Rectangle { radius: 12; color: o.noc2; border.width: 2; border.color: o.slonce }
+            Component.onCompleted: forceActiveFocus(); onTextChanged: siatka.currentIndex = 0
+            Keys.onEscapePressed: o.menu = false; Keys.onReturnPressed: siatka.start(); Keys.onEnterPressed: siatka.start()
+            Keys.onDownPressed: siatka.moveCurrentIndexDown(); Keys.onUpPressed: siatka.moveCurrentIndexUp(); Keys.onTabPressed: siatka.moveCurrentIndexRight() }
+          GridView { id: siatka; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; cellWidth: Math.floor(width / 5); cellHeight: 116; ScrollBar.vertical: ScrollBar {}
+            function norm(s) { return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l") }
+            function start() { const e = model[currentIndex]; if (e) { o.start(e); o.menu = false } }
+            model: { const q = norm(szuk.text); return DesktopEntries.applications.values.filter(e => !e.noDisplay && !o.ukryte.includes(e.id) && (!q || norm([e.name, e.genericName, e.comment, (e.keywords || []).join(" ")].join(" ")).includes(q))).sort((a, b) => (norm(b.name).startsWith(q) - norm(a.name).startsWith(q)) || a.name.localeCompare(b.name)) }
+            delegate: Rectangle { id: kf; required property var modelData; required property int index; width: siatka.cellWidth - 6; height: 110; radius: 14; color: GridView.isCurrentItem && szuk.text ? "#40ffd75e" : ma.containsMouse ? "#26ffffff" : "transparent"
+              Image { anchors.horizontalCenter: parent.horizontalCenter; y: 13; width: 48; height: 48; sourceSize: Qt.size(96, 96); source: o.ikona(kf.modelData.icon) }
+              Tekst { anchors { left: parent.left; right: parent.right; margins: 6 } y: 68; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 2; font.pixelSize: 13; text: kf.modelData.name }
+              MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { siatka.currentIndex = kf.index; siatka.start() } } }
+            Tekst { visible: !siatka.count; anchors.centerIn: parent; text: "Nic nie znalazłem"; color: o.cichy; font.pixelSize: 16 } }
+          RowLayout { Layout.fillWidth: true
+            Guzik { n: "pyt"; napis: "Pomoc"; onKlik: { o.menu = false; o.pomoc = true } }
+            Item { Layout.fillWidth: true }
+            Guzik { n: "wyjdz"; napis: "Wyloguj"; onKlik: o.hy("hl.dsp.exit()") }
+            Guzik { n: "restart"; napis: "Uruchom ponownie"; onKlik: o.uruchom(["systemctl", "reboot"]) }
+            Guzik { n: "moc"; napis: "Wyłącz"; kolor: o.koral; najazd: "#ff6572"; onKlik: o.uruchom(["systemctl", "poweroff"]) } } } } } }
+
+  // ---- panel ustawien ----
+  LazyLoader { active: o.panel
+    PanelWindow { WlrLayershell.namespace: "orbita-panel"; WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand; anchors { top: true; bottom: true; left: true; right: true } color: "transparent"
+      MouseArea { anchors.fill: parent; onClicked: o.panel = false }
+      Rectangle { id: pnr; transform: Translate { id: pnt } Component.onCompleted: if (ust.animacje) pna.start(); ParallelAnimation { id: pna; NumberAnimation { target: pnt; property: "x"; from: 400; to: 0; duration: 320; easing.type: Easing.OutCubic } NumberAnimation { target: pnr; property: "opacity"; from: 0; to: 1; duration: 200 } } anchors { right: parent.right; top: parent.top; margins: 10 } width: 380; height: sr.implicitHeight + 44; radius: 18; color: "#f2121639"; border.color: "#2effffff"
+        MouseArea { anchors.fill: parent }
+        ColumnLayout { id: sr; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 22 } spacing: 16
+          Column { Tekst { text: Qt.locale("pl_PL").toString(zegar.date, "HH:mm"); font.pixelSize: 44; font.weight: 700 }
+            Tekst { text: Qt.locale("pl_PL").toString(zegar.date, "dddd, d MMMM yyyy"); color: o.cichy; font.pixelSize: 15 } }
+          RowLayout { visible: !!o.glosnik?.audio; Layout.fillWidth: true; spacing: 10
+            Guzik { n: o.glosnik?.audio?.muted ? "cisza" : "glos"; onKlik: o.glosnik.audio.muted = !o.glosnik.audio.muted }
+            Slider { id: sl; Layout.fillWidth: true; value: o.glosnik?.audio?.volume ?? 0; onMoved: o.glosnik.audio.volume = value
+              background: Rectangle { x: 0; anchors.verticalCenter: parent.verticalCenter; width: sl.width; height: 8; radius: 4; color: "#33ffffff"; Rectangle { width: sl.visualPosition * parent.width; height: 8; radius: 4; color: o.slonce } }
+              handle: Rectangle { x: sl.visualPosition * (sl.width - 20); anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; radius: 10; color: o.jasny } } }
+          Wiersz { n: "siec"; tytul: "Internet"; opis: siec.nazwa ? "Połączono: " + siec.nazwa.split(":").slice(1).join(":") : "Brak połączenia"; onKlik: o.uruchom(["nm-connection-editor"]) }
+          Wiersz { n: "obok"; tytul: "Okna obok siebie"; opis: ust.obok ? "Okna same dzielą ekran" : "Okna pływają swobodnie"; przelacznik: true; wl: ust.obok; onKlik: { ust.obok = !ust.obok; Quickshell.execDetached(["hyprctl", "eval", "orbita_obok(" + ust.obok + ")"]) } }
+          Wiersz { n: "menu"; tytul: "Animacje"; opis: ust.animacje ? "Gwiazdy migają, okna sprężynują" : "Wyłączone"; przelacznik: true; wl: ust.animacje; onKlik: { ust.animacje = !ust.animacje; Quickshell.execDetached(["hyprctl", "eval", "hl.config({ animations = { enabled = " + ust.animacje + " } })"]) } }
+          Tekst { text: "Tapeta"; font.weight: 700 }
+          RowLayout { Layout.fillWidth: true; spacing: 10
+            Repeater { model: ["orbita", "zachod", "szmaragd"]
+              Rectangle { id: tp; required property string modelData; Layout.fillWidth: true; implicitHeight: 64; radius: 10; color: ust.tapeta === modelData ? o.slonce : "#33ffffff"
+                Image { anchors.fill: parent; anchors.margins: 3; source: Qt.resolvedUrl("tapety/" + tp.modelData + ".png"); sourceSize.width: 240; fillMode: Image.PreserveAspectCrop }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ust.tapeta = tp.modelData } } } } } } } }
+
+  component Wiersz: Rectangle { id: wi; property string n; property string tytul; property string opis; property bool przelacznik: false; property bool wl: false; signal klik()
+    Layout.fillWidth: true; implicitHeight: 62; radius: 12; color: wm.containsMouse ? "#2b3470" : o.noc2
+    Znak { id: zn; n: wi.n || "x"; x: 16; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24 }
+    Column { anchors { left: zn.right; leftMargin: 14; right: parent.right; rightMargin: wi.przelacznik ? 66 : 14; verticalCenter: parent.verticalCenter } Tekst { text: wi.tytul; font.weight: 700; font.pixelSize: 15 } Tekst { width: parent.width; text: wi.opis; color: o.cichy; font.pixelSize: 13 } }
+    Rectangle { visible: wi.przelacznik; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } width: 44; height: 24; radius: 12; color: wi.wl ? o.slonce : "#55ffffff"
+      Rectangle { x: wi.wl ? 23 : 3; y: 3; width: 18; height: 18; radius: 9; color: wi.wl ? "#121639" : "#fff"; Behavior on x { NumberAnimation { duration: 130 } } } }
+    MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wi.klik() } }
+
+  // ---- powitanie i pomoc ----
+  LazyLoader { active: o.pomoc
+    PanelWindow { WlrLayershell.namespace: "orbita-pomoc"; WlrLayershell.layer: WlrLayer.Top; implicitWidth: 640; implicitHeight: 500; color: "transparent"
+      Rectangle { anchors.fill: parent; radius: 20; color: "#fa121639"; border.width: 2; border.color: o.slonce
+        ColumnLayout { anchors.fill: parent; anchors.margins: 32; spacing: 12
+          Tekst { text: "Witaj w Orbicie"; font.pixelSize: 30; font.weight: 700; color: o.slonce }
+          Tekst { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 16; text: "Wszystko zrobisz myszą. Skróty są dla chętnych." }
+          GridLayout { columns: 2; columnSpacing: 24; rowSpacing: 9; Layout.topMargin: 6
+            Repeater { model: ["Klawisz Windows", "Otwiera menu programów", "Alt + Tab", "Przechodzi do następnego okna", "Alt + F4", "Zamyka okno", "Windows + ↑ / ↓", "Powiększa albo chowa okno", "Windows + mysz", "Przesuwa okno, chwytając gdziekolwiek", "Windows + E / T", "Otwiera pliki / terminal", "Windows + 1–4", "Zmienia pulpit", "Print Screen", "Zapisuje zrzut w Obrazach"]
+              Tekst { required property string modelData; required property int index; text: modelData; font.pixelSize: 15; font.weight: index % 2 ? 400 : 700; color: index % 2 ? o.cichy : o.jasny } } }
+          Item { Layout.fillHeight: true }
+          Guzik { Layout.alignment: Qt.AlignRight; napis: "Zaczynamy"; kolor: o.slonce; najazd: "#ffe48f"; znak: "#121639"; implicitHeight: 42; onKlik: { ust.powitanie = false; o.pomoc = false } } } } } }
+}
