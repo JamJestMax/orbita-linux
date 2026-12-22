@@ -1,0 +1,4 @@
+#!/bin/sh
+d=$(xdg-user-dir PICTURES); mkdir -p "$d"; f="$d/orbita-$(date +%F-%H%M%S).png"
+case $LANG in pl*) t="Zrzut ekranu zapisany";; *) t="Screenshot saved";; esac
+grim "$f" && notify-send -a Orbita "$t" "$f"

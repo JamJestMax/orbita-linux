@@ -133,3 +133,6 @@ activeBackground=18,22,57
 activeForeground=244,239,224
 inactiveBackground=18,22,57
 inactiveForeground=160,168,212
+
+[RecentDocuments]
+UseRecent=false

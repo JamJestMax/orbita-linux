@@ -3,6 +3,7 @@
 /poprzednie/
 # kopie robione przez zloz.sh
 /iso/airootfs/usr/share/orbita/*.qml
+/iso/airootfs/usr/share/orbita/jezyki.js
 /iso/airootfs/usr/share/orbita/hyprland.lua
 /iso/airootfs/usr/share/orbita/tapety/
 /iso/airootfs/usr/bin/orbita-instaluj
@@ -10,3 +11,4 @@
 /iso/airootfs/usr/share/talia-swiatow/
 /iso/airootfs/usr/share/applications/talia-swiatow.desktop
 /iso/airootfs/usr/share/icons/hicolor/scalable/apps/talia-swiatow.svg
+/iso/airootfs/usr/share/orbita/*.conf

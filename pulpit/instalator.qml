@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 import Quickshell
 import Quickshell.Io
+import "jezyki.js" as Jezyki
 
 ShellRoot { id: o
   readonly property color noc: "#121639"
@@ -18,12 +19,15 @@ ShellRoot { id: o
   property int procent: 0
   property string etap: ""
   property string blad: ""
+  FileView { id: ustaw; path: Quickshell.env("HOME") + "/.config/orbita.json"; blockLoading: true; printErrors: false; JsonAdapter { id: ust; property string jezyk: "" } }
+  readonly property string jezyk: ust.jezyk || ((Quickshell.env("LANG") ?? "pl").startsWith("pl") ? "pl" : "en")
+  function tl(s) { return jezyk === "en" ? Jezyki.en[s] ?? s : s }
   function gb(n) { return Math.round(n / 1e9) + " GB" }
   Process { id: lista; running: true; command: ["sudo", "orbita-instaluj", "--dyski"]; stdout: StdioCollector { onStreamFinished: { try { o.dyski = JSON.parse(text) } catch (e) { o.dyski = [] } } } }
   Process { id: praca; stdinEnabled: true
     onStarted: { write(haslo.text + "\n"); haslo.text = haslo2.text = "" }
-    stdout: SplitParser { onRead: l => { const m = l.match(/^POSTEP (\d+) (.*)/); if (m) { o.procent = +m[1]; o.etap = m[2] } else if (l.startsWith("BLAD ")) o.blad = l.slice(5); else if (l === "GOTOWE") o.krok = 4 } }
-    onExited: k => { if (k !== 0 && !o.blad) o.blad = "Instalacja przerwana (kod " + k + ")." } }
+    stdout: SplitParser { onRead: l => { const m = l.match(/^POSTEP (\d+) (.*)/); if (m) { o.procent = +m[1]; o.etap = o.tl(m[2]) } else if (l.startsWith("BLAD ")) o.blad = o.tl(l.slice(5)); else if (l === "GOTOWE") o.krok = 4 } }
+    onExited: k => { if (k !== 0 && !o.blad) o.blad = o.tl("Instalacja przerwana (kod ") + k + ")." } }
 
   component Tekst: Text { color: o.jasny; font.family: "Inter, Noto Sans"; font.pixelSize: 16; wrapMode: Text.Wrap; Layout.fillWidth: true }
   component Guzik: Rectangle { id: g; property string napis; property color kolor: o.slonce; property color tusz: "#121639"; property bool czynny: true; signal klik()
@@ -32,7 +36,12 @@ ShellRoot { id: o
     MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; enabled: g.czynny; cursorShape: Qt.PointingHandCursor; onClicked: g.klik() } }
   component Pole: TextField { Layout.fillWidth: true; implicitHeight: 48; leftPadding: 16; color: o.jasny; placeholderTextColor: "#8e97cc"; font.pixelSize: 16; background: Rectangle { radius: 12; color: o.noc2; border.width: 2; border.color: parent.activeFocus ? o.slonce : "transparent" } }
 
-  FloatingWindow { title: "Instalacja Orbity"; implicitWidth: 860; implicitHeight: 600; color: o.noc; onVisibleChanged: if (!visible && o.krok !== 3) Qt.quit()
+  component Ptaszek: CheckBox { id: pt; font.pixelSize: 15
+    indicator: Rectangle { x: 2; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; radius: 7; color: pt.checked ? o.slonce : o.noc2; border.width: 2; border.color: pt.checked || pt.hovered ? o.slonce : "#8e97cc"
+      Text { anchors.centerIn: parent; visible: pt.checked; text: "✓"; color: o.noc; font { pixelSize: 17; weight: 800 } } }
+    contentItem: Text { leftPadding: 38; text: pt.text; color: o.jasny; font: pt.font; verticalAlignment: Text.AlignVCenter } }
+
+  FloatingWindow { title: o.tl("Instalacja Orbity"); implicitWidth: 860; implicitHeight: 600; color: o.noc; onVisibleChanged: if (!visible && o.krok !== 3) Qt.quit()
     // droga na orbite: rakieta leci razem z postepem
     Item { id: lewa; width: 250; height: parent.height
       Rectangle { anchors.fill: parent; color: "#0b0f2b" }
@@ -46,58 +55,57 @@ ShellRoot { id: o
 
     Item { anchors { left: lewa.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: 36 }
       ColumnLayout { visible: o.krok === 0; anchors.fill: parent; spacing: 14
-        Tekst { text: "Gdzie zainstalować Orbitę?"; font.pixelSize: 28; font.weight: 700; color: o.slonce }
-        Tekst { text: "Orbita zajmie cały wybrany dysk. Wszystko, co na nim jest, zostanie skasowane."; color: o.cichy }
+        Tekst { text: o.tl("Gdzie zainstalować Orbitę?"); font.pixelSize: 28; font.weight: 700; color: o.slonce }
+        Tekst { text: o.tl("Orbita zajmie cały wybrany dysk. Wszystko, co na nim jest, zostanie skasowane."); color: o.cichy }
         ListView { Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 10; model: o.dyski
           delegate: Rectangle { id: dl; required property var modelData; width: ListView.view.width; height: 84; radius: 14; opacity: modelData.zamaly ? .4 : 1; color: o.dysk === modelData ? "#33ffd75e" : dm.containsMouse ? "#2b3470" : o.noc2; border.width: 2; border.color: o.dysk === modelData ? o.slonce : "transparent"
             Column { anchors { left: parent.left; leftMargin: 20; right: roz.left; verticalCenter: parent.verticalCenter } spacing: 4
-              Text { width: parent.width; elide: Text.ElideRight; text: dl.modelData.model + (dl.modelData.usb ? "  (USB)" : ""); color: o.jasny; font { pixelSize: 17; weight: 700 } }
-              Text { width: parent.width; elide: Text.ElideRight; color: o.cichy; font.pixelSize: 14; text: dl.modelData.zamaly ? "Za mały, potrzeba co najmniej 20 GB" : dl.modelData.partycje || dl.modelData.zawartosc.length ? "Są na nim dane: " + (dl.modelData.zawartosc.join(", ") || dl.modelData.partycje + " partycji") : "Pusty dysk" } }
+              Text { width: parent.width; elide: Text.ElideRight; text: o.tl(dl.modelData.model) + (dl.modelData.usb ? "  (USB)" : ""); color: o.jasny; font { pixelSize: 17; weight: 700 } }
+              Text { width: parent.width; elide: Text.ElideRight; color: o.cichy; font.pixelSize: 14; text: dl.modelData.zamaly ? o.tl("Za mały, potrzeba co najmniej 20 GB") : dl.modelData.partycje || dl.modelData.zawartosc.length ? o.tl("Są na nim dane: ") + (dl.modelData.zawartosc.join(", ") || dl.modelData.partycje + o.tl(" partycji")) : o.tl("Pusty dysk") } }
             Text { id: roz; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } text: o.gb(dl.modelData.rozmiar); color: o.slonce; font { pixelSize: 22; weight: 700 } }
             MouseArea { id: dm; anchors.fill: parent; hoverEnabled: true; enabled: !dl.modelData.zamaly; onClicked: o.dysk = dl.modelData } }
-          Tekst { visible: !o.dyski.length && !lista.running; width: parent.width; text: "Nie widzę żadnego wolnego dysku. Podłącz go i kliknij Odśwież." } }
-        RowLayout { Guzik { napis: "Odśwież"; kolor: o.noc2; tusz: o.jasny; onKlik: { o.dysk = null; lista.running = true } } Item { Layout.fillWidth: true } Guzik { napis: "Dalej"; czynny: !!o.dysk; onKlik: { o.krok = 1; uzyt.forceActiveFocus() } } } }
+          Tekst { visible: !o.dyski.length && !lista.running; width: parent.width; text: o.tl("Nie widzę żadnego wolnego dysku. Podłącz go i kliknij Odśwież.") } }
+        RowLayout { Guzik { napis: o.tl("Odśwież"); kolor: o.noc2; tusz: o.jasny; onKlik: { o.dysk = null; lista.running = true } } Item { Layout.fillWidth: true } Guzik { napis: o.tl("Dalej"); czynny: !!o.dysk; onKlik: { o.krok = 1; uzyt.forceActiveFocus() } } } }
 
       ColumnLayout { visible: o.krok === 1; anchors.fill: parent; spacing: 12
-        readonly property string zle: !/^[a-z][a-z0-9_-]{0,30}$/.test(uzyt.text) ? "Nazwa użytkownika: małe litery bez polskich znaków i spacji." : !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,62}$/.test(komp.text) ? "Nazwa komputera: litery, cyfry i myślnik." : haslo.text.length < 4 ? "Hasło musi mieć co najmniej 4 znaki." : haslo.text !== haslo2.text ? "Hasła nie są takie same." : ""
+        readonly property string zle: !/^[a-z][a-z0-9_-]{0,30}$/.test(uzyt.text) ? o.tl("Nazwa użytkownika: małe litery bez polskich znaków i spacji.") : !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,62}$/.test(komp.text) ? o.tl("Nazwa komputera: litery, cyfry i myślnik.") : haslo.text.length < 4 ? o.tl("Hasło musi mieć co najmniej 4 znaki.") : haslo.text !== haslo2.text ? o.tl("Hasła nie są takie same.") : szyfr.checked && haslo.text.length < 8 ? o.tl("Do szyfrowania hasło musi mieć co najmniej 8 znaków.") : szyfr.checked && !/^[ -~]+$/.test(haslo.text) ? o.tl("Do szyfrowania hasło bez polskich znaków.") : szyfr.checked ? o.tl("Zapamiętaj to hasło. Bez niego nikt nie odzyska danych.") : ""
         id: konto
-        Tekst { text: "Twoje konto"; font.pixelSize: 28; font.weight: 700; color: o.slonce }
-        Pole { id: uzyt; placeholderText: "Nazwa użytkownika"; KeyNavigation.tab: komp }
-        Pole { id: komp; placeholderText: "Nazwa komputera"; text: "orbita"; KeyNavigation.tab: haslo }
-        Pole { id: haslo; placeholderText: "Hasło"; echoMode: TextInput.Password; KeyNavigation.tab: haslo2 }
-        Pole { id: haslo2; placeholderText: "Powtórz hasło"; echoMode: TextInput.Password }
-        CheckBox { id: auto_; text: "Loguj bez pytania o hasło"; font.pixelSize: 15; spacing: 12
-          indicator: Rectangle { x: 2; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; radius: 7; color: auto_.checked ? o.slonce : o.noc2; border.width: 2; border.color: auto_.checked || auto_.hovered ? o.slonce : "#8e97cc"
-            Text { anchors.centerIn: parent; visible: auto_.checked; text: "✓"; color: o.noc; font { pixelSize: 17; weight: 800 } } }
-          contentItem: Text { leftPadding: 38; text: auto_.text; color: o.jasny; font: auto_.font; verticalAlignment: Text.AlignVCenter } }
+        readonly property bool dobrze: !zle || zle === o.tl("Zapamiętaj to hasło. Bez niego nikt nie odzyska danych.")
+        Tekst { text: o.tl("Twoje konto"); font.pixelSize: 28; font.weight: 700; color: o.slonce }
+        Pole { id: uzyt; placeholderText: o.tl("Nazwa użytkownika"); KeyNavigation.tab: komp }
+        Pole { id: komp; placeholderText: o.tl("Nazwa komputera"); text: "orbita"; KeyNavigation.tab: haslo }
+        Pole { id: haslo; placeholderText: o.tl("Hasło"); echoMode: TextInput.Password; KeyNavigation.tab: haslo2 }
+        Pole { id: haslo2; placeholderText: o.tl("Powtórz hasło"); echoMode: TextInput.Password }
+        Ptaszek { id: szyfr; text: o.tl("Zaszyfruj dysk tym hasłem (podasz je przy każdym włączeniu)") }
+        Ptaszek { id: auto_; text: o.tl("Loguj bez pytania o hasło") }
         Tekst { text: konto.zle; color: o.cichy; font.pixelSize: 14 }
         Item { Layout.fillHeight: true }
-        RowLayout { Guzik { napis: "Wstecz"; kolor: o.noc2; tusz: o.jasny; onKlik: o.krok = 0 } Item { Layout.fillWidth: true } Guzik { napis: "Dalej"; czynny: !konto.zle; onKlik: { o.krok = 2; potw.forceActiveFocus() } } } }
+        RowLayout { Guzik { napis: o.tl("Wstecz"); kolor: o.noc2; tusz: o.jasny; onKlik: o.krok = 0 } Item { Layout.fillWidth: true } Guzik { napis: o.tl("Dalej"); czynny: konto.dobrze; onKlik: { o.krok = 2; potw.forceActiveFocus() } } } }
 
       ColumnLayout { visible: o.krok === 2; anchors.fill: parent; spacing: 16
-        Tekst { text: "Ostatnie sprawdzenie"; font.pixelSize: 28; font.weight: 700; color: o.slonce }
-        Tekst { font.pixelSize: 18; text: "Skasuję w całości: " + (o.dysk?.model ?? "") + ", " + o.gb(o.dysk?.rozmiar ?? 0) + " (" + (o.dysk?.sciezka ?? "") + ")." }
-        Tekst { visible: !!o.dysk?.zawartosc.length; color: "#ff8d97"; text: "Przepadnie to, co na nim jest: " + (o.dysk?.zawartosc.join(", ") ?? "") + ". Tego nie da się cofnąć." }
-        Tekst { color: o.cichy; text: "Innych dysków nie ruszam. Potrwa to kilka minut." }
-        Tekst { text: "Żeby potwierdzić, wpisz słowo KASUJ:" }
-        Pole { id: potw; placeholderText: "KASUJ" }
+        Tekst { text: o.tl("Ostatnie sprawdzenie"); font.pixelSize: 28; font.weight: 700; color: o.slonce }
+        Tekst { font.pixelSize: 18; text: o.tl("Skasuję w całości: ") + o.tl(o.dysk?.model ?? "") + ", " + o.gb(o.dysk?.rozmiar ?? 0) + " (" + (o.dysk?.sciezka ?? "") + ")." }
+        Tekst { visible: !!o.dysk?.zawartosc.length; color: "#ff8d97"; text: o.tl("Przepadnie to, co na nim jest: ") + (o.dysk?.zawartosc.join(", ") ?? "") + o.tl(". Tego nie da się cofnąć.") }
+        Tekst { color: o.cichy; text: o.tl("Innych dysków nie ruszam. Potrwa to kilka minut.") }
+        Tekst { text: o.tl("Żeby potwierdzić, wpisz słowo KASUJ:") }
+        Pole { id: potw; placeholderText: o.tl("KASUJ") }
         Item { Layout.fillHeight: true }
-        RowLayout { Guzik { napis: "Wstecz"; kolor: o.noc2; tusz: o.jasny; onKlik: { potw.text = ""; o.krok = 1 } } Item { Layout.fillWidth: true }
-          Guzik { napis: "Zainstaluj"; kolor: o.koral; tusz: "white"; czynny: potw.text.trim().toUpperCase() === "KASUJ"; onKlik: { o.krok = 3; praca.command = ["sudo", "orbita-instaluj", o.dysk.sciezka, uzyt.text, komp.text, auto_.checked ? "1" : "0"]; praca.running = true } } } }
+        RowLayout { Guzik { napis: o.tl("Wstecz"); kolor: o.noc2; tusz: o.jasny; onKlik: { potw.text = ""; o.krok = 1 } } Item { Layout.fillWidth: true }
+          Guzik { napis: o.tl("Zainstaluj"); kolor: o.koral; tusz: "white"; czynny: potw.text.trim().toUpperCase() === o.tl("KASUJ"); onKlik: { o.krok = 3; praca.command = ["sudo", "orbita-instaluj", o.dysk.sciezka, uzyt.text, komp.text, auto_.checked ? "1" : "0", szyfr.checked ? "1" : "0", o.jezyk]; praca.running = true } } } }
 
       ColumnLayout { visible: o.krok === 3; anchors.fill: parent; spacing: 16
         Item { Layout.fillHeight: true }
-        Tekst { text: o.blad ? "Nie udało się" : o.procent + "%"; font.pixelSize: 54; font.weight: 700; color: o.blad ? "#ff8d97" : o.slonce }
+        Tekst { text: o.blad ? o.tl("Nie udało się") : o.procent + "%"; font.pixelSize: 54; font.weight: 700; color: o.blad ? "#ff8d97" : o.slonce }
         Tekst { text: o.blad || o.etap; font.pixelSize: 19 }
         Rectangle { visible: !o.blad; Layout.fillWidth: true; height: 14; radius: 7; color: "#33ffffff"; Rectangle { height: 14; radius: 7; color: o.slonce; width: parent.width * o.procent / 100; Behavior on width { NumberAnimation { duration: 500 } } } }
-        Tekst { visible: !o.blad; text: "Nie wyłączaj komputera i nie wyjmuj pendrive'a."; color: o.cichy }
+        Tekst { visible: !o.blad; text: o.tl("Nie wyłączaj komputera i nie wyjmuj pendrive'a."); color: o.cichy }
         Item { Layout.fillHeight: true }
-        Guzik { visible: !!o.blad; napis: "Zacznij od nowa"; onKlik: { o.blad = ""; o.procent = 0; potw.text = ""; o.dysk = null; lista.running = true; o.krok = 0 } } }
+        Guzik { visible: !!o.blad; napis: o.tl("Zacznij od nowa"); onKlik: { o.blad = ""; o.procent = 0; potw.text = ""; o.dysk = null; lista.running = true; o.krok = 0 } } }
 
       ColumnLayout { visible: o.krok === 4; anchors.fill: parent; spacing: 16
         Item { Layout.fillHeight: true }
-        Tekst { text: "Orbita zainstalowana"; font.pixelSize: 32; font.weight: 700; color: o.slonce }
-        Tekst { text: "Uruchom komputer ponownie i wyjmij pendrive'a, gdy ekran zgaśnie."; font.pixelSize: 18 }
+        Tekst { text: o.tl("Orbita zainstalowana"); font.pixelSize: 32; font.weight: 700; color: o.slonce }
+        Tekst { text: o.tl("Uruchom komputer ponownie i wyjmij pendrive'a, gdy ekran zgaśnie."); font.pixelSize: 18 }
         Item { Layout.fillHeight: true }
-        RowLayout { Guzik { napis: "Zostań tutaj"; kolor: o.noc2; tusz: o.jasny; onKlik: Qt.quit() } Item { Layout.fillWidth: true } Guzik { napis: "Uruchom ponownie"; onKlik: Quickshell.execDetached(["systemctl", "reboot"]) } } } } }
+        RowLayout { Guzik { napis: o.tl("Zostań tutaj"); kolor: o.noc2; tusz: o.jasny; onKlik: Qt.quit() } Item { Layout.fillWidth: true } Guzik { napis: o.tl("Uruchom ponownie"); onKlik: Quickshell.execDetached(["systemctl", "reboot"]) } } } } }
 }

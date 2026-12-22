@@ -52,7 +52,9 @@ gvfs
 gwenview
 haruna
 hdparm
+hypridle
 hyprland
+hyprlock
 hyprpolkitagent
 intel-ucode
 inter-font
@@ -96,6 +98,7 @@ ndisc6
 networkmanager
 network-manager-applet
 nfs-utils
+nftables
 nilfs-utils
 noto-fonts
 noto-fonts-emoji

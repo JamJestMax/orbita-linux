@@ -10,6 +10,7 @@ hl.env("QS_ICON_THEME", "Papirus-Dark")
 
 hl.on("hyprland.start", function()
   hl.exec_cmd(qs)
+  hl.exec_cmd("[ -d /run/archiso ] || hypridle -c /usr/share/orbita/bezczynnosc.conf")
   hl.exec_cmd("command -v /usr/lib/hyprpolkitagent/hyprpolkitagent && /usr/lib/hyprpolkitagent/hyprpolkitagent")
 end)
 
@@ -44,7 +45,7 @@ hl.animation({ leaf = "workspaces",  enabled = true, speed = 4,   bezier = "miek
 
 -- Okna plywaja jak w Windowsie. "Obok siebie" wlacza sie w panelu ustawien.
 local plywaja = hl.window_rule({ name = "orbita-plywaja", match = { class = ".*" }, float = true, center = true })
-hl.window_rule({ name = "orbita-instalator", match = { title = "^Instalacja Orbity$" }, size = "860 600", center = true })
+hl.window_rule({ name = "orbita-instalator", match = { class = "^orbita-instalator$" }, size = "860 600", center = true })
 -- Te programy otwieraja sie same za male
 hl.window_rule({ name = "orbita-duze", match = { class = "^(firefox|org.kde.(dolphin|kate|okular|gwenview|haruna|elisa|ark))$" }, size = "monitor_w*0.72 monitor_h*0.76", center = true })
 hl.window_rule({ name = "orbita-terminal", match = { class = "^org.kde.konsole$" }, size = "monitor_w*0.58 monitor_h*0.62", center = true })
@@ -66,8 +67,9 @@ hl.bind("SUPER + down",    pulpit("schowaj"))
 hl.bind("SUPER + E",       hl.dsp.exec_cmd("dolphin"))
 hl.bind("SUPER + T",       hl.dsp.exec_cmd("konsole"))
 hl.bind("SUPER + I",       pulpit("panel"))
+hl.bind("SUPER + L",       hl.dsp.exec_cmd("orbita-blokada"))
 hl.bind("SUPER + F1",      pulpit("pomoc"))
-hl.bind("Print",           hl.dsp.exec_cmd("sh -c 'mkdir -p ~/Obrazy; f=~/Obrazy/zrzut-$(date +%F-%H%M%S).png; grim \"$f\" && notify-send \"Zrzut ekranu zapisany\" \"$f\"'"))
+hl.bind("Print",           hl.dsp.exec_cmd("orbita-zrzut"))
 for i = 1, 4 do
   hl.bind("SUPER + " .. i,         hl.dsp.focus({ workspace = i }))
   hl.bind("SUPER + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))

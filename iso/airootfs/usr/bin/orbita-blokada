@@ -1,0 +1,6 @@
+#!/bin/sh
+pidof hyprlock >/dev/null && exit 0
+c=/usr/share/orbita/blokada.conf
+case $LANG in pl*) ;; *) t=$XDG_RUNTIME_DIR/orbita-blokada.conf
+  sed -e 's/Wpisz hasło/Enter password/' -e 's/Złe hasło, spróbuj jeszcze raz/Wrong password, try again/' $c > "$t" && c=$t;; esac
+exec hyprlock -c "$c"

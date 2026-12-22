@@ -1,0 +1,9 @@
+#!/bin/sh
+# orbita-jezyk pl|en : zmienia jezyk pulpitu i nowo otwieranych programow
+case $1 in en) l=en_US.UTF-8;; pl) l=pl_PL.UTF-8;; *) echo "orbita-jezyk pl|en" >&2; exit 1;; esac
+mkdir -p "$HOME/.config"; echo "$1" > "$HOME/.config/orbita-jezyk"
+f="$HOME/.config/fastfetch/config.jsonc"; [ -L "$f" ] && ln -sfn "/usr/share/orbita/fastfetch-$1.jsonc" "$f"
+hyprctl eval "hl.env(\"LANG\", \"$l\")" >/dev/null
+export LANG=$l; dbus-update-activation-environment --systemd LANG 2>/dev/null
+# pulpit wstaje od nowa, zeby nazwy programow tez byly w nowym jezyku
+d=${ORBITA_PULPIT:-/usr/share/orbita}; sleep 0.4; qs -p "$d" kill; sleep 0.3; exec setsid -f qs -p "$d" >/dev/null 2>&1

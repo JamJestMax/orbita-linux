@@ -1,5 +1,10 @@
 #!/bin/sh
-export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland LANG=pl_PL.UTF-8
+# jezyk: wybor uzytkownika, a jak go nie ma, jezyk systemu
+[ -r /etc/locale.conf ] && . /etc/locale.conf
+case "$(cat "$HOME/.config/orbita-jezyk" 2>/dev/null)" in en) LANG=en_US.UTF-8;; pl) LANG=pl_PL.UTF-8;; esac
+export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland LANG="${LANG:-pl_PL.UTF-8}"
 export QT_QPA_PLATFORMTHEME=kde XDG_MENU_PREFIX=arch-
+f="$HOME/.config/fastfetch/config.jsonc"; case $LANG in pl*) j=pl;; *) j=en;; esac
+[ -L "$f" ] && ln -sfn "/usr/share/orbita/fastfetch-$j.jsonc" "$f"
 xdg-user-dirs-update
 exec start-hyprland -- -c /usr/share/orbita/hyprland.lua

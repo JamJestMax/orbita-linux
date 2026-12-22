@@ -1,54 +1,76 @@
 # Orbita Linux
 
-System na bazie Arch Linuksa z własnym pulpitem: Hyprland do okien, Quickshell do paska, menu i doku. Wszystko da się zrobić myszą, a skróty są dla chętnych.
+**English** · [Polski](README.pl.md)
 
-![Pulpit](obrazki/pulpit.png)
+An Arch Linux based system with its own desktop: Hyprland manages the windows, Quickshell draws the top bar, app menu and taskbar. Everything works with the mouse; shortcuts are optional. The whole system speaks English and Polish.
 
-> To wczesna wersja. Sprawdzana była w maszynie wirtualnej, nie na wielu prawdziwych komputerach.
+![Desktop](obrazki/desktop-en.png)
 
-## Co jest w środku
+> This is an early version. It has been tested in a virtual machine, not on a range of real computers.
 
-- pasek, menu programów z wyszukiwarką, dok, panel ustawień i powiadomienia
-- pliki na pulpicie
-- programy KDE: Dolphin, Konsole, Kate, Okular, Gwenview, Ark, Haruna, Elisa
-- animacje, które można wyłączyć jednym przełącznikiem
-- instalator na dysk (UEFI i BIOS)
+## What is inside
 
-## Budowanie obrazu
+- top bar, searchable app menu, taskbar with pinning and right-click menus, settings panel, notifications
+- files and folders on the desktop
+- KDE apps: Dolphin, Konsole, Kate, Okular, Gwenview, Ark, Haruna, Elisa
+- animations you can turn off with one switch
+- English and Polish, switchable in the welcome window or the settings panel
+- a graphical installer (UEFI and BIOS) with optional disk encryption
 
-Potrzebny jest Arch Linux z pakietem `archiso` i około 25 GB wolnego miejsca.
+## Privacy
+
+- **No tracking of our own.** Orbita has no telemetry and no accounts.
+- **Firewall on.** Nobody on the network can open a connection to your computer.
+- **Network.** Wi-Fi uses a random hardware address, different for each network. The computer name is not announced. DNS is encrypted when the network's server supports it.
+- **Firefox.** Telemetry, studies and sponsored content are off. Strict tracking protection, HTTPS-only mode, DuckDuckGo and uBlock Origin are on. You can change the protection settings and the search engine, and turn the add-on off.
+- **On the computer.** Memory dumps of crashed apps are not saved, and KDE apps do not keep a list of recent files. The screen locks with `Windows + L`, and after 10 minutes on an installed system.
+
+This lowers the amount of data you leave behind. It does not make you anonymous: your internet provider and the sites you visit still see your IP address.
+
+## Building the image
+
+You need Arch Linux with the `archiso` package and about 25 GB of free space.
 
 ```sh
 ./zloz.sh
 sudo mkarchiso -v -w praca -o gotowe iso
 ```
 
-Podgląd w oknie, bez zmieniania czegokolwiek na dyskach (pakiety `qemu-desktop` i `edk2-ovmf`):
+Preview it in a window without touching any disk (packages `qemu-desktop` and `edk2-ovmf`):
 
 ```sh
 ./uruchom-w-oknie.sh
 ```
 
-## Pierwsze uruchomienie
+## First start
 
-Wersja z pendrive'a loguje się sama. Gdyby pytała o hasło: użytkownik `orbita`, hasło `orbita`. Po instalacji na dysku tego konta nie ma, bo zakładasz własne.
+The live version logs in by itself. If it ever asks: user `orbita`, password `orbita`. This account does not exist after installation, because you create your own.
 
-## Instalacja na dysku
+## Installing
 
-Kliknij **Zainstaluj Orbitę** w doku.
+Click **Install Orbita** in the taskbar.
 
-**Uwaga: instalator kasuje cały wybrany dysk.** Najpierw zrób kopię danych. Instalacji obok innego systemu na tym samym dysku jeszcze nie ma.
+**Warning: the installer erases the whole selected disk.** Back up your data first. Installing next to another system on the same disk is not supported yet.
 
-![Instalator](obrazki/instalator.png)
+If you encrypt the disk, remember the password. Nobody can recover the data without it.
 
-## Pliki
+![Installer](obrazki/installer-en.png)
 
-| Folder | Zawartość |
+## Files
+
+File names and code comments are in Polish. This is what they mean:
+
+| Path | Contents |
 |---|---|
-| `pulpit/` | pulpit, ustawienia Hyprlanda, instalator, tapety |
-| `iso/` | przepis na obraz (archiso) |
+| `pulpit/` | the desktop: `shell.qml` (bar, menu, taskbar), `hyprland.lua` (windows, shortcuts), `instalator.qml` and `orbita-instaluj` (installer), `tapety/` (wallpapers) |
+| `pulpit/jezyki.js` | all translations |
+| `iso/` | the archiso recipe for the image |
+| `zloz.sh` | copies the desktop into the recipe |
+| `uruchom-w-oknie.sh` | starts the image in a window |
 
-## Licencja
+Issues and pull requests are welcome in English or Polish.
 
-GPL-3.0-or-later. Przepis w `iso/` powstał na podstawie profilu `releng` z projektu [archiso](https://gitlab.archlinux.org/archlinux/archiso).
-Orbita nie jest częścią Arch Linuksa ani nie jest przez niego wspierana.
+## License
+
+GPL-3.0-or-later. The recipe in `iso/` is based on the `releng` profile from [archiso](https://gitlab.archlinux.org/archlinux/archiso).
+Orbita is not part of Arch Linux and is not supported by it.
